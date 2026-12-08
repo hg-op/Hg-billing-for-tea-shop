@@ -30,6 +30,7 @@ for(const k in COLS)sub(k,collection(db,'shops',SH,COLS[k]),s=>{S[k]=s.docs.map(
 if(k=='us'&&U){const n=S.us.find(x=>x.id==U.id);if(!n||!n.on){signOut(auth);return}U=n}});
 sub('ac',query(collection(db,'shops',SH,'logs'),orderBy('d','desc'),limit(60)),s=>{S.ac=s.docs.map(d=>d.data())});
 await all;U=S.us.find(x=>x.id==u.uid);if(!U||!U.on){toast('Account disabled – call '+PH);return signOut(auth)}
+if(U.role=='owner'&&!S.b.act)await updateDoc(doc(db,'shops',SH),{'b.act':Date.now()}).catch(x=>alert('Could not save the licence start date: '+(x.code||x.message)+'\nCheck that firestore.rules is published in Firebase.'));
 if(FRESH){FRESH=0;await activate()}V=can('bill')?'pos':'set';READY=1;render()}
 onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){stop();U=null;S=blank();M=0;cart={};render();return}boot(u)});
 window.login=async()=>{const u=$('#lu').value.trim().toLowerCase();FRESH=1;try{await signInWithEmailAndPassword(auth,em(u),$('#lp').value)}catch(x){FRESH=0;toast('Wrong username or password')}};
