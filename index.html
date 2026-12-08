@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#8a4b1f"><title>HG Billing Management</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#fbf6ee;--cd:#fff;--tx:#2b1d12;--mu:#7b6b5d;--pr:#8a4b1f;--ac:#2e7d4f;--rd:#c0392b;--bd:#e8dccb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1510;--cd:#2a2018;--tx:#f3e9dc;--mu:#b5a493;--bd:#44352a;--pr:#b8692f}}
+:root[data-theme=dark]{--bg:#1c1510;--cd:#2a2018;--tx:#f3e9dc;--mu:#b5a493;--bd:#44352a;--pr:#b8692f}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+.hd{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--pr);color:#fff}.hd b{flex:1}.hd button{background:#fff3;color:#fff;border:0;border-radius:8px;padding:6px 10px}
+main{padding:12px 12px 90px;max-width:1000px;margin:auto}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pc{background:var(--cd);border:1px solid var(--bd);border-radius:14px;overflow:hidden;text-align:center;padding-bottom:8px}
+.im{height:100px;display:flex;align-items:center;justify-content:center;font-size:50px;background:var(--bd);cursor:pointer}.im img{width:100%;height:100%;object-fit:cover}
+.pr{color:var(--ac);font-weight:700;display:block}
+.qt{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px}.qt button{width:46px;height:46px;border-radius:50%;border:0;background:var(--pr);color:#fff;font-size:26px}.qt i{min-width:24px;font-style:normal;font-weight:700;font-size:19px}
+button,input,select,textarea{font:inherit}input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);color:var(--tx);margin:3px 0}
+.bt{border:0;border-radius:12px;padding:13px;background:var(--ac);color:#fff;font-weight:700;width:100%;margin-top:6px}.bt.r{background:var(--rd)}.bt.s{background:var(--bd);color:var(--tx)}
+.ch{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.ch button{white-space:nowrap;border:1px solid var(--bd);border-radius:20px;padding:8px 14px;background:var(--cd);color:var(--tx)}.ch .on{background:var(--pr);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 2px;font-size:11px}nav .on{color:var(--pr);font-weight:700}nav span{display:block;font-size:20px}
+.mo{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9}.mb{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.tb{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--bd);white-space:nowrap;text-align:left}td.w{white-space:normal;min-width:210px}
+@media(max-width:700px){.hs tr:first-child{display:none}.hs,.hs tbody,.hs tr,.hs td{display:block}.hs tr{padding:8px 0;border-bottom:1px solid var(--bd)}.hs td{border:0;padding:1px 0;white-space:normal}.hs td.w{min-width:0}.hs td:first-child{font-weight:700}.hs td:nth-child(4)::before{content:var(--lq,'Qty: ')}.hs td:nth-child(5)::before{content:var(--lt,'Total: ')}.hs td:nth-child(6)::before{content:var(--lm,'Mode: ')}.hs td:nth-child(7)::before{content:var(--ls,'Staff: ')}}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}.st div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px;font-size:12px;color:var(--mu)}.st b{display:block;font-size:20px;color:var(--tx)}
+.bd{font-size:12px;padding:3px 9px;border-radius:10px;background:var(--bd);border:0;color:var(--tx)}.o{background:var(--rd);color:#fff}.y{background:#f4d03f;color:#000}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.bar{display:flex;align-items:flex-end;gap:6px;height:90px}
+button{-webkit-tap-highlight-color:transparent}button:focus{outline:none}.ch{scrollbar-width:none}.ch::-webkit-scrollbar{display:none}
+@media(max-width:700px){html[lang=hi] .hs td:nth-child(4)::before{content:'मात्रा: '}html[lang=hi] .hs td:nth-child(5)::before{content:'कुल: '}html[lang=hi] .hs td:nth-child(6)::before{content:'मोड: '}html[lang=hi] .hs td:nth-child(7)::before{content:'स्टाफ: '}}
+.po{display:none}@media print{.po{display:block}.hd,nav,.np,#t{display:none!important}main{padding:0}html,body{background:#fff;color:#000}.card,.st div{background:#fff;color:#000;border-color:#ccc}.st b,td,th{color:#000}.tb{overflow:visible}}.bar div{flex:1;background:var(--pr);border-radius:4px 4px 0 0;min-height:2px}
+#t{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none;max-width:90%}
+</style></head><body><div id="t"></div><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),K='hgbm',PH='9156873641',DAY=864e5,MODES=['cash','upi','card','credit'];
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=n=>'₹'+(+n||0).toLocaleString(L9());
+const D=d=>new Date(d).toLocaleString(L9(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const DD=d=>d?new Date(d).toLocaleDateString(L9(),{day:'2-digit',month:'short',year:'numeric'}):'-';
+const sod=d=>{d=new Date(d);d.setHours(0,0,0,0);return+d};
+const PM={bill:'Create bills',borrower:'Add new borrowers',repay:'Record repayments',edit:'Edit products',sales:'View sales history',stats:'View analytics',disc:'Give discount',void:'Cancel bills'};
+let LG=(()=>{try{return localStorage.getItem('hg_lang')}catch(x){return'en'}})()||'en',AM='in',S,U,M,SID,V='pos',cart={},cat='All',q='',dsc=0,pimg='',rng='0',pf={};
+S=null;
+S=S||{b:null,us:[],cats:['Tea','Coffee','Snacks'],ps:[{id:1,n:'Cutting Chai',p:10,c:'Tea',i:'🍵',on:1},{id:2,n:'Special Chai',p:20,c:'Tea',i:'☕',on:1},{id:3,n:'Coffee',p:25,c:'Coffee',i:'☕',on:1},{id:4,n:'Samosa',p:15,c:'Snacks',i:'🥟',on:1},{id:5,n:'Bun Maska',p:25,c:'Snacks',i:'🍞',on:1}],sl:[],bw:[],lg:[],ac:[],n:10,tpl:'Hello {name},\n\nThis is a friendly reminder that your pending amount at {biz} is ₹{amt}.\n\nYour payment due date is {due}.\n\nPlease clear your pending amount. Thank you!'};
+const save=()=>{window.FB&&FB.push()};
+const toast=m=>{const t=$('#t');t.textContent=LT(m);t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2800)};
+const log=a=>{window.FB&&FB.log({d:Date.now(),u:U?U.n:'-',a})};
+const can=p=>U.role=='owner'||U.pm.includes(p);
+const exp=()=>S.b.act+365*DAY,left=()=>Math.ceil((exp()-Date.now())/DAY),live=()=>S.b.act&&left()>0;
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hg'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const nid=()=>Date.now()*100+Math.floor(Math.random()*100);const pd=id=>S.ps.find(p=>p.id==id);
+const op=(v,l,c)=>`<option value="${v}" ${v==c?'selected':''}>${l}</option>`;
+const ct=()=>`<div class="card">📞 <b>Support &amp; new registration</b><br><a href="tel:${PH}">+91 ${PH}</a> · <a href="https://wa.me/91${PH}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+const lic=()=>`<b>🔑 Licence</b><p>ID: <b>${S.b.lic}</b><br>Activated: ${DD(S.b.act)}<br>Expires: ${DD(exp())}<br>Status: ${live()?`<span class="bd">${left()} days left</span>`:'<span class="bd o">Expired – renew to continue</span>'}</p><small>${e(S.b.name)} · ${e(S.b.owner)} · ${e(S.b.mobile)}</small>`;
+const bal=id=>{let p=0,o=0,due=0;const l=S.lg.filter(x=>x.bid==id&&!x.v);l.filter(x=>x.t=='pay').forEach(x=>p+=x.a);l.filter(x=>x.t=='cr').sort((a,b)=>a.d-b.d).forEach(x=>{let r=x.a,u=Math.min(r,p);p-=u;r-=u;o+=r;if(r>0&&(!due||x.due<due))due=x.due});return{o,due}};
+const msg=id=>{const b=S.bw.find(x=>x.id==id),s=bal(id);return S.tpl.replace(/\{name\}/g,b.n).replace(/\{biz\}/g,S.b.name).replace(/\{amt\}/g,s.o).replace(/\{due\}/g,DD(s.due))};
+function tot(){const l=Object.keys(cart).map(i=>({...pd(i),q:cart[i]})).filter(x=>x.id),s=l.reduce((a,x)=>a+x.p*x.q,0),d=Math.min(dsc,s);return{l,s,d,t:s-d,n:l.reduce((a,x)=>a+x.q,0)}}
+function render(){document.documentElement.dataset.theme=S.th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');$('#app').innerHTML=(U?shell():auth())+(M?`<div class="mo"><div class="mb">${M}</div></div>`:'');if(U&&V=='pos'&&live())upd()}
+function auth(){const n=AM=='up';return `<main style="max-width:420px"><div style="text-align:right"><button class="bd" onclick="tl()">${LG=='hi'?'English':'हिंदी'}</button></div><h1 style="text-align:center">🍵 HG Billing Management</h1><p style="text-align:center;color:var(--mu)">Tea shop POS · Udhaar · Reports</p><p style="text-align:center"><button class="bd" onclick="lg()">🌐 ${LG=='hi'?'English':'हिंदी'}</button></p><div class="card">`+(n?`<h3>Register your business</h3><input id="bn" placeholder="Business name *"><input id="on" placeholder="Owner name *"><input id="mb" placeholder="Mobile number *" inputmode="numeric" maxlength="10"><input id="em" placeholder="Email (optional)"><select id="bt"><option>Tea Shop</option><option>Café</option><option>Restaurant</option><option>Bakery</option><option>Other</option></select><input id="ad" placeholder="Address (optional)"><input id="un" placeholder="Username *"><input id="pw" type="password" placeholder="Password * (6+ characters)"><input id="pw2" type="password" placeholder="Confirm password *"><button class="bt" onclick="reg()">Register</button><button class="bt s" onclick="AM='in';render()">Back to login</button>`:`<h3>Login</h3><input id="lu" placeholder="Username"><input id="lp" type="password" placeholder="Password"><button class="bt" onclick="login()">Login</button><small>Forgot password? Call ${PH} for a reset.</small><button class="bt s" onclick="AM='up';render()">New business? Register</button>`)+`</div>${ct()}</main>`}
+async function reg(){const g=i=>$('#'+i).value.trim();if(!g('bn')||!g('on')||!/^\d{10}$/.test(g('mb'))||g('un').length<3||g('pw').length<6||g('pw')!=g('pw2'))return toast('Fill all * fields: 10-digit mobile, password 6+ and matching');
+S.b={name:g('bn'),owner:g('on'),mobile:g('mb'),email:g('em'),type:g('bt'),addr:g('ad'),lic:'HG-'+Math.random().toString(36).slice(2,8).toUpperCase()+Date.now().toString(36).slice(-3).toUpperCase(),act:null};
+S.us=[{id:1,u:g('un'),h:await sha(g('pw')),n:g('on'),role:'owner',on:1,pm:[]}];save();toast('Registered! Now login.');render()}
+async function login(){const u=$('#lu').value.trim(),h=await sha($('#lp').value),x=S.us.find(z=>z.u==u&&z.h==h&&z.on);if(!x)return toast('Wrong username or password');
+try{const f=JSON.parse(localStorage.getItem(K));if(f&&f.b)S=f}catch(z){}U=S.us.find(z=>z.id==x.id)||x;if(!S.b.act){S.b.act=Date.now();log('Licence activated (1 year)')}if(U.role=='owner'){SID=Math.random().toString(36).slice(2);try{localStorage.setItem('hgbm_s',SID)}catch(z){}}try{localStorage.setItem('hgbm_u',JSON.stringify({id:U.id,sid:SID||''}))}catch(z){}V=can('bill')?'pos':'set';log('Login');save();render()}
+function shell(){if(!live())V='set';const tb=[['pos','🍵','Bill',can('bill')],['hist','🧾','Sales',can('sales')],['udh','📒','Udhaar',can('repay')||can('borrower')||can('bill')],['dash','📊','Reports',can('stats')],['set','⚙️','Settings',1]].filter(x=>x[3]&&(live()||x[0]=='set'));
+return `<div class="hd"><b>🍵 ${e(S.b.name)}</b><small>${U.role=='owner'?left()+' days licence':e(U.n)}</small><button onclick="tl()">${LG=='hi'?'EN':'हिं'}</button><button onclick="lg()">🌐 ${LG=='hi'?'EN':'हिं'}</button><button onclick="th()">🌓</button><button onclick="lo()">Logout</button></div><main>${live()&&left()<=30?`<div class="card y">⚠️ Licence expires in ${left()} days. Call ${PH} to renew.</div>`:''}${{pos,hist,udh,dash,set}[V]()}</main><nav>${tb.map(t=>`<button class="${V==t[0]?'on':''}" onclick="V='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`}
+const th=()=>{S.th=document.documentElement.dataset.theme=='dark'?'light':'dark';save();render()},lo_old=()=>{U=null;SID=null;cart={};M=0;try{localStorage.removeItem('hgbm_u')}catch(z){}render()},cl=()=>{M=0;render()};
+
+const LC=()=>LG=='hi'?'hi-IN':'en-IN';
+const HID=`Tea shop POS · Udhaar · Reports=चाय दुकान POS · उधार · रिपोर्ट
+Register your business=अपना व्यवसाय रजिस्टर करें
+Login=लॉगिन
+Register=रजिस्टर करें
+New business? Register=नया व्यवसाय? रजिस्टर करें
+Back to login=लॉगिन पर वापस जाएँ
+Logout=लॉगआउट
+Business name *=व्यवसाय का नाम *
+Owner name *=मालिक का नाम *
+Mobile number *=मोबाइल नंबर *
+Mobile number=मोबाइल नंबर
+Email (optional)=ईमेल (वैकल्पिक)
+Address (optional)=पता (वैकल्पिक)
+Username *=यूज़रनेम *
+Username=यूज़रनेम
+Password * (6+ characters)=पासवर्ड * (6+ अक्षर)
+Confirm password *=पासवर्ड दोबारा लिखें *
+Password=पासवर्ड
+Tea Shop=चाय की दुकान
+Café=कैफ़े
+Restaurant=रेस्टोरेंट
+Bakery=बेकरी
+Other=अन्य
+Support & new registration=सहायता और नया रजिस्ट्रेशन
+Bill=बिल
+Sales=बिक्री
+Udhaar=उधार
+Reports=रिपोर्ट
+Settings=सेटिंग्स
+Tea=चाय
+Coffee=कॉफ़ी
+Snacks=नाश्ता
+Cutting Chai=कटिंग चाय
+Special Chai=स्पेशल चाय
+Samosa=समोसा
+Bun Maska=बन मस्का
+🔍 Search tea, coffee, snacks…=🔍 चाय, कॉफ़ी, नाश्ता खोजें…
+All=सभी
+Current order=वर्तमान ऑर्डर
+Tap items to add=जोड़ने के लिए आइटम पर टैप करें
+Subtotal=उप-योग
+Discount=छूट
+Discount ₹=छूट ₹
+Payable:=देय राशि:
+Clear Order=ऑर्डर साफ़ करें
+Final Bill & Entry=फाइनल बिल और एंट्री
+No items. Add products in Settings.=कोई आइटम नहीं। सेटिंग्स में प्रोडक्ट जोड़ें।
+Tap a mode to fill the full amount, or split between modes.=पूरी राशि भरने के लिए मोड पर टैप करें, या मोड में बाँटें।
+💵 Cash=💵 नकद
+📱 UPI=📱 UPI
+💳 Card=💳 कार्ड
+📒 Udhaar=📒 उधार
+✅ Amount matches=✅ राशि सही है
+Select borrower…=उधारकर्ता चुनें…
+➕ New borrower=➕ नया उधारकर्ता
+Borrower name=उधारकर्ता का नाम
+Repay in 7 days=7 दिन में चुकाएँ
+10 days=10 दिन
+30 days=30 दिन
+Custom days=अपने दिन
+Or exact repayment date:=या चुकाने की सही तारीख:
+Confirm & Save=पक्का करें और सेव करें
+Cancel=रद्द करें
+✅ Bill saved=✅ बिल सेव हो गया
+Share on WhatsApp=WhatsApp पर भेजें
+New Order=नया ऑर्डर
+Today=आज
+Yesterday=कल
+Last 7 days=पिछले 7 दिन
+Last 30 days=पिछले 30 दिन
+All dates=सभी तारीखें
+Custom dates=अपनी तारीखें
+Custom range=अपनी अवधि
+All payments=सभी भुगतान
+Cash=नकद
+Card=कार्ड
+Udhaar sales=उधार बिक्री
+All staff=सभी स्टाफ
+Bills=बिल
+Total sales=कुल बिक्री
+Date=तारीख
+Order=ऑर्डर
+Qty=मात्रा
+Total=कुल
+Mode=तरीका
+Staff=स्टाफ
+No sales in this period=इस अवधि में कोई बिक्री नहीं
+🚫 Cancelled bills=🚫 रद्द किए गए बिल
+💬 Share summary on WhatsApp=💬 सारांश WhatsApp पर भेजें
+Reason (required)=कारण (ज़रूरी)
+Yes, cancel bill=हाँ, बिल रद्द करें
+No=नहीं
+Borrowers=उधारकर्ता
+Outstanding=बकाया
+Due today=आज देय
+Due in 2 days=2 दिन में देय
+Overdue=अतिदेय
+Cleared=चुकता
+➕ Add regular borrower=➕ नियमित उधारकर्ता जोड़ें
+No borrowers yet=अभी कोई उधारकर्ता नहीं
+💬 Send=💬 भेजें
+Regular borrower=नियमित उधारकर्ता
+Name=नाम
+Default 7 days=डिफ़ॉल्ट 7 दिन
+Notes (optional)=नोट्स (वैकल्पिक)
+Save=सेव करें
+Total borrowed=कुल उधार
+Repaid=चुकाया
+Next due=अगली देय तारीख
+Record repayment=भुगतान दर्ज करें
+💬 WhatsApp reminder=💬 WhatsApp रिमाइंडर
+Close=बंद करें
+UPI / online=UPI / ऑनलाइन
+Items sold=बिके आइटम
+Udhaar received=उधार वसूला
+Total outstanding=कुल बकाया
+Last 7 days revenue=पिछले 7 दिन की आमदनी
+🔥 Popular products=🔥 लोकप्रिय प्रोडक्ट
+⏰ Due within 2 days / overdue=⏰ 2 दिन में देय / अतिदेय
+Nothing due 🎉=कुछ बकाया नहीं 🎉
+💬 Share report on WhatsApp=💬 रिपोर्ट WhatsApp पर भेजें
+🔑 Licence=🔑 लाइसेंस
+ID:=आईडी:
+Status:=स्थिति:
+Expired – renew to continue=समाप्त – जारी रखने के लिए नवीनीकरण करें
+🍵 Menu management=🍵 मेन्यू प्रबंधन
+New category=नई श्रेणी
+Add=जोड़ें
+➕ Add product=➕ प्रोडक्ट जोड़ें
+On=चालू
+Off=बंद
+Edit=बदलें
+Add product=प्रोडक्ट जोड़ें
+Edit product=प्रोडक्ट बदलें
+Product name=प्रोडक्ट का नाम
+Price ₹=कीमत ₹
+Emoji (used if no photo)=इमोजी (फोटो न हो तो)
+Past bills stay safe. This cannot be undone.=पुराने बिल सुरक्षित रहेंगे। यह वापस नहीं हो सकता।
+Yes, delete=हाँ, हटाएँ
+🏪 Bill details & UPI=🏪 बिल की जानकारी और UPI
+Shop address=दुकान का पता
+GST number (optional)=GST नंबर (वैकल्पिक)
+UPI ID, e.g. shop@upi=UPI आईडी, जैसे shop@upi
+Bill footer message=बिल के नीचे संदेश
+💾 Backup & restore=💾 बैकअप और रिस्टोर
+Download the backup file and keep it safe (WhatsApp, Drive). To restore, choose the backup file.=बैकअप फ़ाइल डाउनलोड करके सुरक्षित रखें (WhatsApp, Drive)। रिस्टोर के लिए बैकअप फ़ाइल चुनें।
+⬇️ Download backup file=⬇️ बैकअप फ़ाइल डाउनलोड करें
+👥 Employees=👥 कर्मचारी
+Active=चालू
+Disabled=बंद
+Remove=हटाएँ
+Create bills=बिल बनाना
+Add new borrowers=नए उधारकर्ता जोड़ना
+Record repayments=भुगतान दर्ज करना
+Edit products=प्रोडक्ट बदलना
+View sales history=बिक्री देखना
+View analytics=रिपोर्ट देखना
+Give discount=छूट देना
+Cancel bills=बिल रद्द करना
+Staff name=स्टाफ का नाम
+Password (6+)=पासवर्ड (6+)
+Add staff=स्टाफ जोड़ें
+Only one staff account is allowed. Remove the current staff to add a different one.=केवल एक स्टाफ खाता बन सकता है। दूसरा जोड़ने के लिए मौजूदा स्टाफ हटाएँ।
+💬 WhatsApp reminder text=💬 WhatsApp रिमाइंडर संदेश
+Use {name} {biz} {amt} {due}. Reminders open WhatsApp with this message.=इसमें {name} {biz} {amt} {due} इस्तेमाल करें। रिमाइंडर इसी संदेश के साथ WhatsApp खोलेगा।
+📋 Activity log=📋 गतिविधि लॉग
+Remove staff?=स्टाफ हटाएँ?
+Past bills are kept.=पुराने बिल सुरक्षित रहेंगे।
+Yes, remove=हाँ, हटाएँ
+Wrong username or password=गलत यूज़रनेम या पासवर्ड
+Username already taken=यह यूज़रनेम पहले से मौजूद है
+Add items first=पहले आइटम जोड़ें
+Select a borrower=उधारकर्ता चुनें
+Enter a reason=कारण लिखें
+Fully repaid ✅=पूरा चुकता ✅
+Partial payment recorded=आंशिक भुगतान दर्ज हुआ
+Saved=सेव हो गया
+Photo added=फोटो जुड़ गई
+Enter name and price=नाम और कीमत लिखें
+Backup downloaded=बैकअप डाउनलोड हो गया
+Old data imported=पुराना डेटा जुड़ गया
+🖨️ Print=🖨️ प्रिंट`.split('\n').reduce((o,l)=>{const i=l.indexOf('=');o[l.slice(0,i)]=l.slice(i+1);return o},{});
+const HRX=[[/^(\d+) days licence$/,'$1 दिन का लाइसेंस'],[/^(\d+) days left$/,'$1 दिन बाकी'],[/^Payment · (.*)$/,'भुगतान · $1'],[/^Remaining: (.*)$/,'बाकी: $1'],[/^Scan to pay (.*)$/,'भुगतान के लिए स्कैन करें $1'],[/^Overdue since (.*)$/,'$1 से अतिदेय'],[/^Overdue · (.*)$/,'अतिदेय · $1'],[/^Due (.*)$/,'देय $1'],[/^Activated: (.*)$/,'शुरू: $1'],[/^Expires: (.*)$/,'समाप्त: $1'],[/^Cancel bill (.*)\?$/,'बिल $1 रद्द करें?'],[/^Delete (.*)\?$/,'$1 हटाएँ?'],[/^📣 Send reminders \((\d+)\)$/,'📣 रिमाइंडर भेजें ($1)'],[/^Amount received \(max (\d+)\)$/,'प्राप्त राशि (अधिकतम $1)'],[/^Payments must total (.*)$/,'भुगतान का जोड़ $1 होना चाहिए'],[/^Enter an amount up to (.*)$/,'$1 तक की राशि लिखें'],[/^⚠️ Licence expires in (\d+) days\. Call (\d+) to renew\.$/,'⚠️ लाइसेंस $1 दिन में समाप्त होगा। नवीनीकरण के लिए $2 पर कॉल करें।'],[/^Forgot password\? Call (\d+) for a reset\.$/,'पासवर्ड भूल गए? रीसेट के लिए $1 पर कॉल करें।']];
+const T=s=>{if(LG!='hi'||!s)return s;const c=s.trim();if(!c)return s;let h=HID[c];if(h==null)for(const[x,v]of HRX)if(x.test(c)){h=c.replace(x,v);break}return h==null?s:s.replace(c,()=>h)};
+function tr(){if(LG!='hi')return;const w=document.createTreeWalker($('#app'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=T(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}$('#app').querySelectorAll('[placeholder]').forEach(i=>{const v=T(i.placeholder);if(v!==i.placeholder)i.placeholder=v})}
+new MutationObserver(()=>tr()).observe($('#app'),{childList:true,subtree:true,characterData:true});
+const lc=()=>{const o=document.documentElement,h=LG=='hi';o.lang=h?'hi':'en';[['--lq',"'मात्रा: '","'Qty: '"],['--lt',"'कुल: '","'Total: '"],['--lm',"'तरीका: '","'Mode: '"],['--ls',"'स्टाफ: '","'Staff: '"]].forEach(a=>o.style.setProperty(a[0],h?a[1]:a[2]))};lc();
+const lg=()=>{LG=LG=='hi'?'en':'hi';try{localStorage.setItem('hg_lang',LG)}catch(x){}lc();render();tr()};
+/* POS */
+function pos(){return `<input id="sq" placeholder="🔍 Search tea, coffee, snacks…" value="${e(q)}" oninput="q=this.value;upd()"><div class="ch">${['All',...S.cats].map((c,i)=>`<button class="${c==cat?'on':''}" onclick="sc(${i})">${e(c)}</button>`).join('')}</div><div class="g" id="grid"></div><div class="card"><b>Current order</b><div id="cl"></div>${can('disc')?`<label>Discount ₹<input id="ds" type="number" min="0" value="${dsc||''}" oninput="dsc=+this.value||0;upd()"></label>`:''}<h2>Payable: <span id="tt"></span></h2><div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="bt r" onclick="clr()">Clear Order</button><button class="bt" onclick="pay()">Final Bill &amp; Entry</button></div></div>`}
+const sc=i=>{cat=['All',...S.cats][i];render()},ad=(id,d)=>{cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];upd()},clr=()=>{cart={};dsc=0;render()};
+function upd(){const g=$('#grid');if(!g)return;const ps=S.ps.filter(p=>p.on&&(cat=='All'||p.c==cat)&&p.n.toLowerCase().includes(q.toLowerCase()));
+g.innerHTML=ps.map(p=>`<div class="pc"><div class="im" onclick="ad(${p.id},1)">${p.img?`<img src="${p.img}" alt="">`:p.i||'🍵'}</div><b>${e(p.n)}</b><span class="pr">${R(p.p)}</span><div class="qt"><button onclick="ad(${p.id},-1)">−</button><i>${cart[p.id]||0}</i><button onclick="ad(${p.id},1)">+</button></div></div>`).join('')||'<p>No items. Add products in Settings.</p>';
+const t=tot();$('#cl').innerHTML=t.l.map(x=>`<div class="rw"><span>${e(x.n)} × ${x.q} @ ${R(x.p)}</span><b>${R(x.p*x.q)}</b></div>`).join('')||'<small>Tap items to add</small>';$('#cl').innerHTML+=`<div class="rw"><span>Subtotal</span><b>${R(t.s)}</b></div>${t.d?`<div class="rw"><span>Discount</span><b>−${R(t.d)}</b></div>`:''}`;$('#tt').textContent=R(t.t)}
+function pay(){const t=tot();if(!t.n)return toast('Add items first');
+M=`<h3>Payment · ${R(t.t)}</h3><small>Tap a mode to fill the full amount, or split between modes.</small>${MODES.map(m=>`<div style="display:flex;gap:6px;align-items:center"><button class="bt s" style="width:130px" onclick="fl('${m}')">${{cash:'💵 Cash',upi:'📱 UPI',card:'💳 Card',credit:'📒 Udhaar'}[m]}</button><input id="p_${m}" type="number" min="0" placeholder="0" oninput="pc()"></div>`).join('')}<p id="pk"></p><div id="qr" style="text-align:center"></div>
+<div id="cb" class="card" style="display:none"><select id="bw" onchange="bc()"><option value="">Select borrower…</option>${S.bw.map(b=>`<option value="${b.id}">${e(b.n)} · ${e(b.ph)}</option>`).join('')}${can('borrower')?'<option value="new">➕ New borrower</option>':''}</select><div id="nb" style="display:none"><input id="nn" placeholder="Borrower name"><input id="np" placeholder="Mobile number" inputmode="numeric" maxlength="10"></div><select id="x_dy"><option value="7">Repay in 7 days</option><option value="10">10 days</option><option value="30">30 days</option><option value="c">Custom days</option></select><input id="cd" type="number" placeholder="Custom days"><small>Or exact repayment date:</small><input id="dt" type="date"></div>
+<button class="bt" onclick="done()">Confirm &amp; Save</button><button class="bt s" onclick="cl()">Cancel</button>`;render()}
+const fl=m=>{const t=tot().t;let o=0;MODES.forEach(x=>{if(x!=m)o+=+$('#p_'+x).value||0});$('#p_'+m).value=Math.max(0,t-o);pc()};
+const pc=()=>{const t=tot().t,a=MODES.map(x=>+$('#p_'+x).value||0),s=a.reduce((x,y)=>x+y,0);$('#pk').innerHTML=s==t?'✅ Amount matches':`Remaining: <b>${R(t-s)}</b>`;$('#cb').style.display=a[3]>0?'block':'none';qrs(a[1]);T9($('#pk'))};
+function bc(){const v=$('#bw').value;$('#nb').style.display=v=='new'?'block':'none';const b=S.bw.find(x=>x.id==v);if(b){$('#x_dy').value=[7,10,30].includes(b.days)?b.days:'c';$('#cd').value=b.days}}
+async function done(){if(window.BZ)return;window.BZ=1;try{await done2()}finally{window.BZ=0}}
+async function done2(){const t=tot(),a={};MODES.forEach(m=>a[m]=+$('#p_'+m).value||0);if(!t.n||Math.abs(a.cash+a.upi+a.card+a.credit-t.t)>.001)return toast('Payments must total '+R(t.t));
+let bid=0,due=0;if(a.credit>0){const v=$('#bw').value;if(v=='new'){const n=$('#nn').value.trim(),p=$('#np').value.trim();if(!n||!/^\d{10}$/.test(p))return toast('Enter borrower name and 10-digit mobile');bid=nid();S.bw.push({id:bid,n,ph:p,days:7,notes:''});log('New borrower '+n)}else if(v)bid=+v;else return toast('Select a borrower');
+const dv=$('#dt').value,dy=$('#x_dy').value;due=dv?sod(dv+'T00:00'):sod(Date.now())+(dy=='c'?+$('#cd').value||7:+dy)*DAY}
+const id=nid(),bn=await nextBill(),bill='HG'+new Date().toLocaleDateString('en-CA').slice(2).replace(/-/g,'')+'-'+String(bn).padStart(4,'0');
+S.sl.push({id,bill,d:Date.now(),it:t.l.map(x=>({n:x.n,p:x.p,q:x.q})),q:t.n,s:t.s,dc:t.d,t:t.t,pay:a,bid,emp:U.n});if(a.credit>0)S.lg.push({id:nid(),bid,t:'cr',a:a.credit,d:Date.now(),due,bill});
+log('Bill '+bill+' '+R(t.t));save();cart={};dsc=0;
+const tx=`*${S.b.name}*\n${S.b.addr?S.b.addr+'\n':''}${S.b.gst?'GSTIN: '+S.b.gst+'\n':''}Bill: ${bill}\n`+t.l.map(x=>`${x.n} x${x.q} = ${R(x.p*x.q)}`).join('\n')+`\n*Total: ${R(t.t)}*\n${S.b.upi?'UPI: '+S.b.upi+'\n':''}${S.b.ft||'Thank you! Visit again 🍵'}`;
+M=`<h2>✅ Bill saved</h2><p>${bill}<br><b style="font-size:24px">${R(t.t)}</b></p><a class="bt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(tx)}">Share on WhatsApp</a><button class="bt s" onclick="cl()">New Order</button>`;render()}
+/* History */
+const ML={cash:'Cash',upi:'UPI',card:'Card',credit:'Udhaar'},PL={0:'Today',1:'Yesterday',7:'Last 7 days',30:'Last 30 days',a:'All dates',c:'Custom dates'};
+const rg2=(r,f,t)=>{const T=sod(Date.now());return r=='a'?[0,9e15]:r=='c'?[sod((f||'1970-01-01')+'T00:00'),sod((t||'2100-01-01')+'T00:00')+DAY]:{0:[T,T+DAY],1:[T-DAY,T],7:[T-6*DAY,T+DAY],30:[T-29*DAY,T+DAY]}[r]};
+const md=s=>{const ms=MODES.filter(k=>s.pay[k]>0),b=s.bid&&S.bw.find(x=>x.id==s.bid);return ms.map(k=>ML[k]+(ms.length>1?' '+R(s.pay[k]):'')).join(' + ')+(b&&s.pay.credit>0?' ('+e(b.n)+')':'')};
+function hist(){const f=pf,pr=f.r??'0',r=rg2(pr,f.f2,f.t2),l=S.sl.filter(s=>s.d>=r[0]&&s.d<r[1]&&(!f.m||s.pay[f.m]>0)&&(!f.e||s.emp==f.e)).sort((a,b)=>b.d-a.d),sm=k=>l.reduce((a,s)=>a+(s.pay[k]||0),0),st=(k,v)=>`<div>${k}<b>${v}</b></div>`,tx=`${S.b.name} sales (${PL[pr]}): ${l.length} bills, total ${R(l.reduce((a,s)=>a+s.t,0))} | Cash ${R(sm('cash'))}, UPI ${R(sm('upi'))}, Card ${R(sm('card'))}, Udhaar ${R(sm('credit'))}`;
+return `<div class="po"><h2>${e(S.b.name)} · Sales · ${PL[pr]}</h2></div><div class="np"><select onchange="pf.r=this.value;render()">${Object.keys(PL).map(k=>op(k,PL[k],pr)).join('')}</select>${pr=='c'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input type="date" value="${f.f2||''}" onchange="pf.f2=this.value;render()"><input type="date" value="${f.t2||''}" onchange="pf.t2=this.value;render()"></div>`:''}</div><div class="np" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><select onchange="pf.m=this.value;render()">${op('','All payments',f.m)}${MODES.map(m=>op(m,ML[m]+(m=='credit'?' sales':''),f.m)).join('')}</select><select onchange="pf.e=this.value;render()">${op('','All staff',f.e)}${[...new Set(S.sl.map(s=>s.emp))].map(m=>op(e(m),e(m),f.e)).join('')}</select></div><div class="st">${st('Bills',l.length)}${st('Total sales',R(l.reduce((a,s)=>a+s.t,0)))}${st('Cash',R(sm('cash')))}${st('UPI',R(sm('upi')))}${st('Card',R(sm('card')))}${st('Udhaar',R(sm('credit')))}</div><div class="card tb"><table class="hs"><tr><th>Bill</th><th>Date</th><th>Order</th><th>Qty</th><th>Total</th><th>Mode</th><th>Staff</th><th class="np"></th></tr>${l.map(s=>`<tr><td>${s.bill}</td><td>${D(s.d)}</td><td class="w">${s.it.map(i=>e(i.n)+' × '+i.q+' = '+R(i.p*i.q)).join('<br>')}</td><td>${s.q}</td><td><b>${R(s.t)}</b></td><td>${md(s)}</td><td>${e(s.emp)}</td><td class="np">${can('void')?`<button class="bd o" onclick="vb(${s.id})">Cancel</button>`:''}</td></tr>`).join('')||'<tr><td>No sales in this period</td></tr>'}</table></div>${(S.vd||[]).length?`<div class="card np"><b>🚫 Cancelled bills</b>${S.vd.slice(-15).reverse().map(s=>`<div class="rw"><small>${s.bill} · ${R(s.t)}</small><small>${e(s.x.w)} · ${e(s.x.by)}</small></div>`).join('')}</div>`:''}<button class="bt np" onclick="window.print()">🖨️ Print</button><a class="bt s np" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(tx)}">💬 Share summary on WhatsApp</a>`}
+/* Udhaar */
+function udh(){const T=sod(Date.now()),L=S.bw.map(b=>({...b,...bal(b.id)})).sort((a,b)=>(b.o>0)-(a.o>0)||a.due-b.due),rm=L.filter(b=>b.o>0&&b.due<=T+2*DAY);
+const st=(k,v)=>`<div>${k}<b>${v}</b></div>`;
+return `<div class="st">${st('Borrowers',L.length)}${st('Outstanding',R(L.reduce((a,b)=>a+b.o,0)))}${st('Due today',L.filter(b=>b.o>0&&b.due==T).length)}${st('Due in 2 days',L.filter(b=>b.o>0&&b.due>T&&b.due<=T+2*DAY).length)}${st('Overdue',L.filter(b=>b.o>0&&b.due<T).length)}${st('Cleared',L.filter(b=>b.o<=0&&S.lg.some(x=>x.bid==b.id)).length)}</div>${rm.length?`<div class="card y"><b>📣 Send reminders (${rm.length})</b>${rm.map(b=>`<div class="rw"><span>${e(b.n)} · ${R(b.o)}<br><small>${b.due<T?'Overdue since ':'Due '}${DD(b.due)}</small></span><a class="bd" target="_blank" rel="noopener" href="https://wa.me/91${b.ph}?text=${encodeURIComponent(msg(b.id))}">💬 Send</a></div>`).join('')}</div>`:''}${can('borrower')?'<button class="bt" onclick="ab()">➕ Add regular borrower</button>':''}<div class="card">${L.map(b=>`<div class="rw" onclick="bd(${b.id})"><span><b>${e(b.n)}</b><br><small>${e(b.ph)}</small></span><span style="text-align:right"><b>${R(b.o)}</b><br>${b.o>0?`<span class="bd ${b.due<T?'o':b.due<=T+2*DAY?'y':''}">${b.due<T?'Overdue · ':'Due '}${DD(b.due)}</span>`:'<span class="bd">Cleared</span>'}</span></div>`).join('')||'<small>No borrowers yet</small>'}</div>`}
+function ab(){M=`<h3>Regular borrower</h3><input id="bn1" placeholder="Name"><input id="bp1" placeholder="Mobile number" inputmode="numeric" maxlength="10"><select id="bdy"><option value="7">Default 7 days</option><option value="10">10 days</option><option value="30">30 days</option></select><input id="bnt" placeholder="Notes (optional)"><button class="bt" onclick="sb()">Save</button><button class="bt s" onclick="cl()">Cancel</button>`;render()}
+function sb(){const n=$('#bn1').value.trim(),p=$('#bp1').value.trim();if(!n||!/^\d{10}$/.test(p))return toast('Enter name and 10-digit mobile');S.bw.push({id:nid(),n,ph:p,days:+$('#bdy').value,notes:$('#bnt').value});log('Borrower added '+n);save();cl()}
+function bd(id){const b=S.bw.find(x=>x.id==id),s=bal(id),l=S.lg.filter(x=>x.bid==id&&!x.v).sort((a,c)=>c.d-a.d),cr=l.filter(x=>x.t=='cr').reduce((a,x)=>a+x.a,0);
+M=`<h3>${e(b.n)} · ${e(b.ph)}</h3><div class="st"><div>Total borrowed<b>${R(cr)}</b></div><div>Repaid<b>${R(cr-s.o)}</b></div><div>Outstanding<b>${R(s.o)}</b></div><div>Next due<b>${s.o>0?DD(s.due):'-'}</b></div></div>${s.o>0&&can('repay')?`<input id="ra" type="number" placeholder="Amount received (max ${s.o})"><select id="rm"><option>Cash</option><option>UPI</option><option>Card</option></select><button class="bt" onclick="rp(${id})">Record repayment</button>`:''}${s.o>0?`<a class="bt s" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/91${b.ph}?text=${encodeURIComponent(msg(id))}">💬 WhatsApp reminder</a>`:''}<div class="tb"><table>${l.map(x=>`<tr><td>${D(x.d)}</td><td>${x.t=='cr'?'Udhaar '+(x.bill||''):'Paid '+(x.mode||'')}</td><td><b>${x.t=='cr'?'+':'−'}${R(x.a)}</b></td><td>${x.t=='cr'?'due '+DD(x.due):`<a target="_blank" rel="noopener" href="https://wa.me/91${b.ph}?text=${encodeURIComponent('Payment receipt: '+R(x.a)+' received by '+S.b.name+' on '+DD(x.d)+'. Thank you!')}">receipt</a>`}</td></tr>`).join('')}</table></div><button class="bt s" onclick="cl()">Close</button>`;render()}
+function rp(id){const a=+$('#ra').value,s=bal(id);if(!(a>0)||a>s.o)return toast('Enter an amount up to '+R(s.o));S.lg.push({id:nid(),bid:id,t:'pay',a,d:Date.now(),mode:$('#rm').value});log('Repayment '+R(a)+' from '+S.bw.find(x=>x.id==id).n);save();toast(a==s.o?'Fully repaid ✅':'Partial payment recorded');bd(id)}
+/* Dashboard */
+function dash(){const T=sod(Date.now()),r=rng=='c'?[sod((pf.f||'1970-01-01')+'T00:00'),sod((pf.to||'2100-01-01')+'T00:00')+DAY]:{0:[T,T+DAY],1:[T-DAY,T],7:[T-6*DAY,T+DAY],30:[T-29*DAY,T+DAY]}[rng];
+const sl=S.sl.filter(s=>s.d>=r[0]&&s.d<r[1]),sm=k=>sl.reduce((a,s)=>a+(s.pay[k]||0),0),tp={};sl.forEach(s=>s.it.forEach(i=>tp[i.n]=(tp[i.n]||0)+i.q));
+const top=Object.entries(tp).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top[0]?top[0][1]:1,rec=S.lg.filter(x=>x.t=='pay'&&x.d>=r[0]&&x.d<r[1]).reduce((a,x)=>a+x.a,0);
+const L=S.bw.map(b=>({...b,...bal(b.id)})).filter(b=>b.o>0),du=L.filter(b=>b.due<=T+2*DAY).sort((a,b)=>a.due-b.due);
+const bars=[6,5,4,3,2,1,0].map(i=>{const a=T-i*DAY;return[new Date(a).toLocaleDateString(L9(),{weekday:'short'}),S.sl.filter(s=>s.d>=a&&s.d<a+DAY).reduce((x,s)=>x+s.t,0)]}),mb=Math.max(1,...bars.map(b=>b[1]));
+const st=(k,v)=>`<div>${k}<b>${v}</b></div>`;
+return `<div class="po"><h2>${e(S.b.name)} · Reports</h2></div><select class="np" onchange="rng=this.value;render()">${op('0','Today',rng)}${op('1','Yesterday',rng)}${op('7','Last 7 days',rng)}${op('30','Last 30 days',rng)}${op('c','Custom range',rng)}</select>${rng=='c'?`<div class="np" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input type="date" value="${pf.f||''}" onchange="pf.f=this.value;render()"><input type="date" value="${pf.to||''}" onchange="pf.to=this.value;render()"></div>`:''}<div class="st">${st('Total sales',R(sl.reduce((a,s)=>a+s.t,0)))}${st('Cash',R(sm('cash')))}${st('UPI / online',R(sm('upi')+sm('card')))}${st('Udhaar sales',R(sm('credit')))}${st('Bills',sl.length)}${st('Items sold',sl.reduce((a,s)=>a+s.q,0))}${st('Udhaar received',R(rec))}${st('Total outstanding',R(L.reduce((a,b)=>a+b.o,0)))}</div>
+<div class="card"><b>Last 7 days revenue</b><div class="bar">${bars.map(b=>`<div title="${R(b[1])}" style="height:${b[1]/mb*100}%"></div>`).join('')}</div><div class="bar" style="height:auto;margin-top:4px">${bars.map(b=>`<small style="flex:1;text-align:center">${b[0]}</small>`).join('')}</div></div>
+<div class="card"><b>🔥 Popular products</b>${top.map(t=>`<div class="rw"><span>${e(t[0])}</span><span style="flex:1;margin:0 8px"><div style="background:var(--ac);height:8px;border-radius:4px;width:${t[1]/mx*100}%"></div></span><b>${t[1]}</b></div>`).join('')||'<br><small>No sales in this period</small>'}</div>
+<div class="card"><b>⏰ Due within 2 days / overdue</b>${du.map(b=>`<div class="rw" onclick="bd(${b.id})"><span><b>${e(b.n)}</b><br><small>${e(b.ph)}</small></span><span style="text-align:right"><b>${R(b.o)}</b><br><span class="bd ${b.due<T?'o':'y'}">${b.due<T?'Overdue ':''}${DD(b.due)}</span></span></div>`).join('')||'<br><small>Nothing due 🎉</small>'}</div><button class="bt np" onclick="window.print()">🖨️ Print</button><a class="bt s np" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(S.b.name+' report: Sales '+R(sl.reduce((a,s)=>a+s.t,0))+', Cash '+R(sm('cash'))+', UPI/Card '+R(sm('upi')+sm('card'))+', Udhaar sales '+R(sm('credit'))+', Udhaar received '+R(rec)+', Outstanding '+R(L.reduce((a,b)=>a+b.o,0)))}">💬 Share report on WhatsApp</a>`}
+/* Settings */
+function set(){if(!live())return `<div class="card">${lic()}</div>${ct()}`;const o=U.role=='owner';
+return `<div class="card">${lic()}</div>${ct()}${can('edit')?`<div class="card"><b>🍵 Menu management</b><div class="ch">${S.cats.map((c,i)=>`<button onclick="dc(${i})">${e(c)} ✕</button>`).join('')}</div><div style="display:flex;gap:6px"><input id="nc" placeholder="New category"><button class="bt s" style="width:90px" onclick="ac()">Add</button></div><button class="bt" onclick="pm(0)">➕ Add product</button>${S.ps.map(p=>`<div class="rw"><span style="display:flex;align-items:center;gap:8px"><span style="width:40px;height:40px;border-radius:8px;overflow:hidden;background:var(--bd);display:flex;align-items:center;justify-content:center;font-size:24px">${p.img?`<img src="${p.img}" alt="" style="width:100%;height:100%;object-fit:cover">`:p.i}</span><span>${e(p.n)}<br><small>${R(p.p)} · ${e(p.c)}</small></span></span><span><button class="bd" onclick="mv(${p.id},-1)">↑</button> <button class="bd" onclick="mv(${p.id},1)">↓</button> <button class="bd" onclick="tg(${p.id})">${p.on?'On':'Off'}</button> <button class="bd" onclick="pm(${p.id})">Edit</button> <button class="bd o" onclick="dl(${p.id})">✕</button></span></div>`).join('')}</div>`:''}${o?bizc()+emp()+`<div class="card"><b>💬 WhatsApp reminder text</b><textarea id="tpl" rows="6">${e(S.tpl)}</textarea><small>Use {name} {biz} {amt} {due}. Reminders open WhatsApp with this message.</small><button class="bt" onclick="S.tpl=$('#tpl').value;save();toast('Saved')">Save</button></div><div class="card"><b>📋 Activity log</b>${S.ac.slice(0,15).map(a=>`<div class="rw"><small>${D(a.d)} · ${e(a.u)}</small><small>${e(a.a)}</small></div>`).join('')}</div>`:''}`}
+function emp(){return `<div class="card"><b>👥 Employees</b>${S.us.filter(u=>u.role!='owner').map(u=>`<div class="card"><b>${e(u.n)}</b> (${e(u.u)}) <button class="bd" onclick="eg('${u.id}')">${u.on?'Active':'Disabled'}</button> <button class="bd o" onclick="er('${u.id}')">Remove</button><br>${Object.keys(PM).map(k=>`<label><input type="checkbox" style="width:auto" ${u.pm.includes(k)?'checked':''} onchange="pe('${u.id}','${k}')"> ${PM[k]}</label>`).join('<br>')}</div>`).join('')}${S.us.length>1?'<small>Only one staff account is allowed. Remove the current staff to add a different one.</small>':'<input id="en" placeholder="Staff name"><input id="eu" placeholder="Username"><input id="ep" type="password" placeholder="Password (6+)"><button class="bt" onclick="ea()">Add staff</button>'}</div>`}
+async function ea(){if(S.us.length>1)return toast('Only one staff account is allowed');const n=$('#en').value.trim(),u=$('#eu').value.trim(),p=$('#ep').value;if(!n||u.length<3||p.length<6||S.us.some(x=>x.u==u))return toast('Enter unique username and 6+ char password');S.us.push({id:nid(),u,h:await sha(p),n,role:'staff',on:1,pm:['bill']});log('Employee added '+n);save();render()}
+const eg=id=>{const u=S.us.find(x=>x.id==id);u.on=u.on?0:1;log((u.on?'Enabled ':'Disabled ')+u.n);save();render()},pe=(id,k)=>{const u=S.us.find(x=>x.id==id);u.pm=u.pm.includes(k)?u.pm.filter(x=>x!=k):[...u.pm,k];save()};
+const ac=()=>{const c=$('#nc').value.trim();if(c&&!S.cats.includes(c)){S.cats.push(c);save();render()}},dc=i=>{if(S.ps.some(p=>p.c==S.cats[i]))return toast('Move or delete its products first');S.cats.splice(i,1);save();render()};
+const tg=id=>{const p=pd(id);p.on=p.on?0:1;save();render()},mv=(id,d)=>{const i=S.ps.findIndex(p=>p.id==id),j=i+d;if(j<0||j>=S.ps.length)return;[S.ps[i],S.ps[j]]=[S.ps[j],S.ps[i]];save();render()};
+function dl(id){M=`<h3>Delete ${e(pd(id).n)}?</h3><p>Past bills stay safe. This cannot be undone.</p><button class="bt r" onclick="S.ps=S.ps.filter(p=>p.id!=${id});delete cart[${id}];log('Product deleted');save();cl()">Yes, delete</button><button class="bt s" onclick="cl()">No</button>`;render()}
+function pm(id){const p=id?pd(id):{n:'',p:'',c:S.cats[0],i:'🍵'};pimg=p.img||'';M=`<h3>${id?'Edit':'Add'} product</h3><input id="pn" placeholder="Product name" value="${e(p.n)}"><input id="pp" type="number" placeholder="Price ₹" value="${p.p}"><select id="pcat">${S.cats.map(c=>op(e(c),e(c),e(p.c))).join('')}</select><input id="pi" value="${e(p.i||'🍵')}" placeholder="Emoji (used if no photo)"><input type="file" accept="image/*" onchange="up(this)"><button class="bt" onclick="ps(${id})">Save</button><button class="bt s" onclick="cl()">Cancel</button>`;render()}
+function up(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,320/Math.max(m.width,m.height));c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);pimg=c.toDataURL('image/jpeg',.7);toast('Photo added')};m.src=r.result};r.readAsDataURL(f)}
+function ps(id){const n=$('#pn').value.trim(),p=+$('#pp').value;if(!n||!(p>0))return toast('Enter name and price');const o={n,p,c:$('#pcat').value,i:$('#pi').value||'🍵',img:pimg};if(id)Object.assign(pd(id),o);else S.ps.push({id:nid(),on:1,...o});log('Product saved '+n);save();cl()}
+function er(id){M=`<h3>Remove staff?</h3><p>Past bills are kept.</p><button class="bt r" onclick="S.us=S.us.filter(u=>u.id!='${id}');log('Staff removed');save();cl()">Yes, remove</button><button class="bt s" onclick="cl()">No</button>`;render()}
+const chk=()=>{if(U&&U.role=='owner'&&SID){let v;try{v=localStorage.getItem('hgbm_s')}catch(z){}if(v&&v!=SID){U=null;M=0;cart={};render();toast('Logged out – admin signed in on another window')}}};
+function vb(id){const s=S.sl.find(x=>x.id==id);M=`<h3>Cancel bill ${s.bill}?</h3><p>${R(s.t)} is removed from sales totals${s.pay.credit>0?' and the Udhaar entry is reversed':''}. A record is kept under Cancelled bills.</p><input id="vr" placeholder="Reason (required)"><button class="bt r" onclick="vc(${id})">Yes, cancel bill</button><button class="bt s" onclick="cl()">No</button>`;render()}
+function vc(id){const w=$('#vr').value.trim();if(!w)return toast('Enter a reason');const i=S.sl.findIndex(x=>x.id==id),s=S.sl[i];S.sl.splice(i,1);(S.vd=S.vd||[]).push({...s,x:{d:Date.now(),by:U.n,w}});S.lg.forEach(x=>{if(x.bill==s.bill)x.v=1});log('Bill cancelled '+s.bill+': '+w);save();cl()}
+const bizc=()=>`<div class="card"><b>🏪 Bill details &amp; UPI</b><input id="bz1" placeholder="Shop address" value="${e(S.b.addr)}"><input id="bz2" placeholder="GST number (optional)" value="${e(S.b.gst)}"><input id="bz3" placeholder="UPI ID, e.g. shop@upi" value="${e(S.b.upi)}"><input id="bz4" placeholder="Bill footer message" value="${e(S.b.ft)}"><button class="bt" onclick="bzs()">Save</button></div><div class="card"><b>💾 Backup &amp; restore</b><br><small>Download a backup file and keep it safe (Drive or WhatsApp). To restore, choose the file.</small><button class="bt" onclick="bkp()">⬇️ Download backup</button><input type="file" accept=".json,application/json" onchange="rf(this)"></div>`;
+const bzs=()=>{S.b.addr=$('#bz1').value.trim();S.b.gst=$('#bz2').value.trim();S.b.upi=$('#bz3').value.trim();S.b.ft=$('#bz4').value.trim();save();toast('Saved')};
+const bkp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='hg-billing-backup-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();toast('Backup downloaded')};
+let RD;function rst(){try{const d=JSON.parse($('#bk').value);if(!d.b||!d.us||!d.sl)throw 0;RD=d;M=`<h3>Restore backup?</h3><p>This replaces all data on this phone.</p><button class="bt r" onclick="rs2()">Yes, restore</button><button class="bt s" onclick="cl()">No</button>`;render()}catch(z){toast('Backup text is not valid')}}
+const rs2_old=()=>{S=RD;save();U=null;M=0;render();toast('Restored – please login')};
+function qrs(u){const z=$('#qr');if(!z)return;z.innerHTML='';if(u>0&&S.b.upi&&typeof qrcode!='undefined'){try{const c=qrcode(0,'M');c.addData('upi://pay?pa='+S.b.upi+'&pn='+encodeURIComponent(S.b.name)+'&am='+u+'&cu=INR');c.make();z.innerHTML=c.createImgTag(5)+'<br><small>Scan to pay '+R(u)+'</small>'}catch(x){}}}
+try{const r=JSON.parse(localStorage.getItem('hgbm_u')),x=r&&S.b&&S.us.find(z=>z.id==r.id&&z.on);if(x){U=x;SID=r.sid||null;V=can('bill')?'pos':'set'}}catch(z){}
+addEventListener('storage',chk);document.addEventListener('visibilitychange',chk);
+const L9=()=>LG=='hi'?'hi-IN':'en-IN';
+const HI={};`Bill|बिल
+Sales|बिक्री
+Udhaar|उधार
+Reports|रिपोर्ट
+Settings|सेटिंग्स
+Logout|लॉगआउट
+Login|लॉगिन
+Register|पंजीकरण
+Back to login|लॉगिन पर वापस
+New business? Register|नया व्यवसाय? पंजीकरण करें
+Register your business|अपना व्यवसाय पंजीकृत करें
+Tea shop POS · Udhaar · Reports|चाय दुकान POS · उधार · रिपोर्ट
+Support & new registration|सहायता और नया पंजीकरण
+Business name *|व्यवसाय का नाम *
+Owner name *|मालिक का नाम *
+Mobile number *|मोबाइल नंबर *
+Mobile number|मोबाइल नंबर
+Email (optional)|ईमेल (वैकल्पिक)
+Address (optional)|पता (वैकल्पिक)
+Username *|यूज़रनेम *
+Username|यूज़रनेम
+Password|पासवर्ड
+Password * (6+ characters)|पासवर्ड * (6+ अक्षर)
+Password (6+)|पासवर्ड (6+)
+Confirm password *|पासवर्ड दोबारा *
+Tea Shop|चाय दुकान
+Café|कैफ़े
+Restaurant|रेस्टोरेंट
+Bakery|बेकरी
+Other|अन्य
+Search tea, coffee, snacks…|चाय, कॉफ़ी, नाश्ता खोजें…
+All|सभी
+Current order|वर्तमान ऑर्डर
+Tap items to add|जोड़ने के लिए आइटम टैप करें
+Subtotal|उप-कुल
+Discount|छूट
+Discount ₹|छूट ₹
+Payable:|देय राशि:
+Clear Order|ऑर्डर साफ़ करें
+Final Bill & Entry|अंतिम बिल और एंट्री
+No items. Add products in Settings.|कोई आइटम नहीं। सेटिंग्स में जोड़ें।
+Tap a mode to fill the full amount, or split between modes.|पूरी रकम भरने के लिए मोड टैप करें, या बाँटें।
+Cash|नकद
+Card|कार्ड
+Amount matches|राशि मेल खाती है
+Remaining:|शेष:
+Select borrower…|उधारकर्ता चुनें…
+➕ New borrower|➕ नया उधारकर्ता
+Borrower name|उधारकर्ता का नाम
+Repay in 7 days|7 दिन में चुकाएँ
+10 days|10 दिन
+30 days|30 दिन
+Custom days|कस्टम दिन
+Or exact repayment date:|या सही चुकौती तारीख:
+Confirm & Save|पुष्टि करें और सेव करें
+Cancel|रद्द करें
+Bill saved|बिल सेव हुआ
+Share on WhatsApp|WhatsApp पर शेयर करें
+New Order|नया ऑर्डर
+Today|आज
+Yesterday|कल
+Last 7 days|पिछले 7 दिन
+Last 30 days|पिछले 30 दिन
+All dates|सभी तारीखें
+Custom dates|कस्टम तारीखें
+Custom range|कस्टम रेंज
+All payments|सभी भुगतान
+Udhaar sales|उधार बिक्री
+All staff|सभी स्टाफ
+Bills|बिल
+Total sales|कुल बिक्री
+Date|तारीख
+Order|ऑर्डर
+Qty|मात्रा
+Total|कुल
+Mode|मोड
+Staff|स्टाफ
+No sales in this period|इस अवधि में कोई बिक्री नहीं
+Cancelled bills|रद्द बिल
+Share summary on WhatsApp|WhatsApp पर सारांश शेयर करें
+Reason (required)|कारण (ज़रूरी)
+Yes, cancel bill|हाँ, बिल रद्द करें
+No|नहीं
+Borrowers|उधारकर्ता
+Outstanding|बकाया
+Due today|आज देय
+Due in 2 days|2 दिन में देय
+Overdue|अतिदेय
+Cleared|चुकता
+➕ Add regular borrower|➕ नियमित उधारकर्ता जोड़ें
+No borrowers yet|अभी कोई उधारकर्ता नहीं
+Regular borrower|नियमित उधारकर्ता
+Save|सेव करें
+Default 7 days|डिफ़ॉल्ट 7 दिन
+Notes (optional)|नोट (वैकल्पिक)
+Total borrowed|कुल उधार
+Repaid|चुकाया
+Next due|अगली देय तिथि
+Record repayment|भुगतान दर्ज करें
+WhatsApp reminder|WhatsApp रिमाइंडर
+Close|बंद करें
+Send|भेजें
+UPI / online|UPI / ऑनलाइन
+Items sold|बिके आइटम
+Udhaar received|उधार प्राप्त
+Total outstanding|कुल बकाया
+Last 7 days revenue|पिछले 7 दिन की आय
+Popular products|लोकप्रिय प्रोडक्ट
+Due within 2 days / overdue|2 दिन में देय / अतिदेय
+Nothing due 🎉|कुछ देय नहीं 🎉
+Share report on WhatsApp|WhatsApp पर रिपोर्ट शेयर करें
+Licence|लाइसेंस
+ID:|आईडी:
+Menu management|मेन्यू प्रबंधन
+New category|नई श्रेणी
+Add|जोड़ें
+➕ Add product|➕ प्रोडक्ट जोड़ें
+On|चालू
+Off|बंद
+Edit|एडिट
+Product name|प्रोडक्ट का नाम
+Price ₹|कीमत ₹
+Emoji (used if no photo)|इमोजी (फोटो न हो तो)
+Past bills stay safe. This cannot be undone.|पुराने बिल सुरक्षित रहेंगे। यह वापस नहीं होगा।
+Yes, delete|हाँ, हटाएँ
+Bill details & UPI|बिल विवरण और UPI
+Shop address|दुकान का पता
+GST number (optional)|GST नंबर (वैकल्पिक)
+UPI ID, e.g. shop@upi|UPI ID, जैसे shop@upi
+Bill footer message|बिल का अंतिम संदेश
+Backup & restore|बैकअप और रिस्टोर
+Download a backup file and keep it safe (Drive or WhatsApp). To restore, choose the file.|बैकअप फ़ाइल डाउनलोड करके सुरक्षित रखें (Drive या WhatsApp)। रिस्टोर के लिए फ़ाइल चुनें।
+⬇️ Download backup|⬇️ बैकअप डाउनलोड करें
+Employees|कर्मचारी
+Staff name|स्टाफ का नाम
+Add staff|स्टाफ जोड़ें
+Active|सक्रिय
+Disabled|निष्क्रिय
+Remove|हटाएँ
+Create bills|बिल बनाएँ
+Add new borrowers|नए उधारकर्ता जोड़ें
+Record repayments|भुगतान दर्ज करें
+Edit products|प्रोडक्ट एडिट करें
+View sales history|बिक्री इतिहास देखें
+View analytics|रिपोर्ट देखें
+Give discount|छूट दें
+Cancel bills|बिल रद्द करें
+WhatsApp reminder text|WhatsApp रिमाइंडर संदेश
+Activity log|गतिविधि लॉग
+Add items first|पहले आइटम जोड़ें
+Saved|सेव हो गया
+Select a borrower|उधारकर्ता चुनें
+Enter a reason|कारण लिखें
+Wrong username or password|गलत यूज़रनेम या पासवर्ड
+Backup downloaded|बैकअप डाउनलोड हो गया
+Fully repaid ✅|पूरा चुकाया ✅
+Partial payment recorded|आंशिक भुगतान दर्ज हुआ
+Username already taken|यूज़रनेम पहले से मौजूद है
+Photo added|फोटो जुड़ गई
+Enter name and price|नाम और कीमत लिखें
+Expired – renew to continue|समाप्त – जारी रखने के लिए रिन्यू करें`.split('\n').forEach(l=>{const i=l.indexOf('|');if(i>0)HI[l.slice(0,i)]=l.slice(i+1)});
+const PT=[[/^(\d+) days licence$/,'$1 दिन लाइसेंस'],[/^(\d+) days left$/,'$1 दिन बाकी'],[/^Due (.+)$/,'देय $1'],[/^Overdue (?:since |· )?(.+)$/,'अतिदेय $1'],[/^Payment · (.+)$/,'भुगतान · $1'],[/^Send reminders \((\d+)\)$/,'रिमाइंडर भेजें ($1)'],[/^Activated: (.+)$/,'सक्रिय: $1'],[/^Expires: (.+)$/,'समाप्ति: $1'],[/^Status:$/,'स्थिति:'],[/^Scan to pay (.+)$/,'भुगतान के लिए स्कैन करें $1'],[/^Cancel bill (\S+)\?$/,'बिल $1 रद्द करें?'],[/^Delete (.+)\?$/,'$1 हटाएँ?'],[/^Forgot password\? Call (\d+) for a reset\.$/,'पासवर्ड भूल गए? रीसेट के लिए $1 पर कॉल करें'],[/^Licence expires in (\d+) days\. Call (\d+) to renew\.$/,'लाइसेंस $1 दिन में समाप्त होगा। रिन्यू के लिए $2 पर कॉल करें'],[/^(Add|Edit) product$/,'प्रोडक्ट जोड़ें/एडिट करें']];
+function LT(s){if(LG!='hi'||typeof s!='string')return s;const t=s.trim();if(HI[t])return s.replace(t,()=>HI[t]);const m=s.match(/^([^A-Za-z0-9₹]*)([\s\S]*?)(\s*)$/),c=m[2];if(HI[c])return m[1]+HI[c]+m[3];for(const[p,v]of PT)if(p.test(c))return m[1]+c.replace(p,v)+m[3];return s}
+function T9(r){if(!r)return;const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),a=[];let n;while(n=w.nextNode())if(n.parentNode.tagName!='TEXTAREA')a.push(n);a.forEach(n=>{const v=LT(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});r.querySelectorAll('[placeholder]').forEach(i=>i.placeholder=LT(i.placeholder))}
+const tl=()=>{LG=LG=='hi'?'en':'hi';try{localStorage.setItem('hg_lang',LG)}catch(x){}render()};
+const _rd=render,_up=upd;render=function(){document.documentElement.lang=LG;_rd();if(LG=='hi')T9($('#app'))};upd=function(){_up();if(LG=='hi'){T9($('#grid'));T9($('#cl'))}};
+function rf(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.b||!d.us||!d.sl)throw 0;RD=d;M=`<h3>Restore backup?</h3><p>Data from this file will be added to your shop.</p><button class="bt r" onclick="rs2()">Yes, restore</button><button class="bt s" onclick="cl()">No</button>`;render()}catch(z){toast('Backup file is not valid')}})}
+render();
+</script><script type="module" src="sync.js"></script></body></html>
