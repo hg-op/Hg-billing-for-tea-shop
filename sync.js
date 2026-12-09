@@ -34,7 +34,7 @@ await all;U=S.us.find(x=>x.id==u.uid);if(!U||!U.on){toast('Account disabled – 
 if(U.role=='owner'&&!S.b.act)await updateDoc(doc(db,'shops',SH),{'b.act':Date.now()}).catch(x=>alert('Could not save the licence start date: '+(x.code||x.message)+'\nCheck that firestore.rules is published in Firebase.'));
 if(FRESH){FRESH=0;await activate()}V=can('bill')?'pos':'set';READY=1;render()}
 onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){stop();U=null;S=blank();M=0;cart={};render();return}boot(u)});
-window.login=async()=>{const u=$('#lu').value.trim().toLowerCase();FRESH=1;try{await signInWithEmailAndPassword(auth,em(u),$('#lp').value)}catch(x){FRESH=0;toast('Wrong username or password')}};
+window.login=async()=>{const u=$('#lu').value.trim().toLowerCase();FRESH=1;try{await signInWithEmailAndPassword(auth,u.includes('@')?u:em(u),$('#lp').value)}catch(x){FRESH=0;toast('Wrong username or password')}};
 window.lo=()=>signOut(auth);
 window.reg=async()=>{const g=i=>$('#'+i).value.trim(),un=g('un').toLowerCase(),key=g('lk').toUpperCase();
 if(!/^HG-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)||!g('bn')||!g('on')||!/^\d{10}$/.test(g('mb'))||!UN.test(un)||g('pw').length<6||g('pw')!=g('pw2'))return toast('Fill all * fields: 10-digit mobile, username (letters/numbers, 3+), password 6+ and matching');
