@@ -1,5 +1,5 @@
 import{initializeApp,getApps}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,orderBy,limit,where,addDoc,writeBatch,runTransaction,getDocs}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{cfg}from'./firebase-config.js';
 // Speed test switches (open the app once with ?dbg=1 and/or ?lp=1 ; turn off with ?dbg=0 / ?lp=0). Saved on this phone.
@@ -24,7 +24,13 @@ push.flush=()=>{clearTimeout(push.t);doPush()};
 addEventListener('pagehide',()=>push.flush());document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')push.flush()});
 const slog=x=>{if(SH)addDoc(collection(db,'shops',SH,'logs'),x).catch(()=>{})};
 const last=()=>Math.max(0,...S.sl.concat(S.vd||[]).map(x=>+String(x.bill).slice(-4)||0));
-let BN=0;window.nextBill=async()=>{const n=BN=Math.max(BN,last(),S.bnc||0)+1;setDoc(doc(db,'shops',SH,'meta','counter'),{bn:n}).catch(()=>{});return n};
+let BN=0,OFFN=0;
+// Unique bill numbers: online = counter incremented inside a Firestore TRANSACTION (two phones can never get the same number).
+// Offline/slow = device code + own counter (e.g. HG241209-K7Q2-0003) which cannot clash with other devices either.
+const DEV=(()=>{try{let d=localStorage.getItem('hg_dev');if(!d){d=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');localStorage.setItem('hg_dev',d)}return d}catch(x){return'D'+Math.random().toString(36).slice(2,5).toUpperCase()}})();
+window.nextBill=async()=>{if(navigator.onLine&&!window.NETDOWN){try{const ref=doc(db,'shops',SH,'meta','counter');
+const n=await Promise.race([runTransaction(db,async t=>{const s=await t.get(ref),v=Math.max(s.exists()?(s.data().bn||0):0,last(),S.bnc||0)+1;t.set(ref,{bn:v});return v}),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),6000))]);BN=Math.max(BN,n);return n}catch(x){}}
+try{OFFN=+localStorage.getItem('hg_offn')||0}catch(z){}OFFN++;try{localStorage.setItem('hg_offn',String(OFFN))}catch(z){}return DEV+'-'+String(OFFN).padStart(4,'0')};
 // Older sales (before the 60-day window) are loaded only when a History/Reports range needs them (max 400 days back).
 async function need(from){if(!SH||!READY||!CUT||from>=CUT||OLDBUSY)return;from=Math.max(from,Date.now()-400*864e5);if(from>=OLD0)return;
 OLDBUSY=1;FB.loading=1;toast('Loading older sales…');
@@ -48,22 +54,105 @@ sub('ac',query(collection(db,'shops',SH,'logs'),orderBy('d','desc'),limit(30)),s
 await all;U=S.us.find(x=>x.id==u.uid);if(!U||!U.on){toast('Account disabled – call '+PH);return signOut(auth)}
 if(U.role=='owner'&&!S.b.act){const t0=Date.now();S.b.act=t0;updateDoc(doc(db,'shops',SH),{'b.act':t0}).catch(x=>alert('Could not save the licence start date: '+(x.code||x.message)+'\nCheck that firestore.rules is published in Firebase.'))}
 if(FRESH){FRESH=0;activate()}V=can('bill')?'pos':'set';READY=1;render();if(DBG)toast('Login '+(Date.now()-(T0||TB))+' ms (data load '+(Date.now()-TB)+' ms)'+(flag('lp')?' · long-polling':''))}
-onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){stop();U=null;S=blank();M=0;cart={};render();return}boot(u)});
-window.login=async()=>{T0=Date.now();const u=$('#lu').value.trim().toLowerCase();FRESH=1;const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Logging in…';bt.disabled=true}try{await signInWithEmailAndPassword(auth,u.includes('@')?u:em(u),$('#lp').value)}catch(x){FRESH=0;render();toast('Wrong username or password')}};
-window.lo=()=>{push.flush();return signOut(auth)};
+onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){PWM='';RCK='';stop();U=null;S=blank();M=0;cart={};render();return}boot(u)});
+/* ================= Usernames, recovery key, passwords ================= */
+// Each person has ONE Firebase login. Password-reset-by-key works like this (no server needed):
+//   unames/{username}  (public "get") = {uid, s:shop, e:login-email, wr: AES(password, recoveryKey)}
+//   users/{uid}.rce (owner only, private) = AES(recoveryKey, password)
+// Knowing the recovery key lets you open "wr", log in once, set a new password and re-wrap it.
+const TE=new TextEncoder(),TD=new TextDecoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const aesKey=async(secret,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:TE.encode('hg1:'+salt),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',TE.encode(secret),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const seal=async(t,secret,salt)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(secret,salt),TE.encode(t)))};
+const unseal=async(blob,secret,salt)=>{const[i,c]=String(blob).split('.');return TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(i)},await aesKey(secret,salt),ub(c)))};
+const RCA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>RCA[b%32]).join('');
+const newRC=()=>rnd(20).match(/.{5}/g).join('-'),nrc=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pretty=k=>k.match(/.{5}/g).join('-');
+const nem=u=>u+'-'+rnd(6).toLowerCase()+'@hgbilling.app',secApp=()=>getApps().find(a=>a.name=='sec')||initializeApp(cfg,'sec');
+let PWM='',RCK=''; // password / recovery key of the logged-in owner, memory only
+const netErr=x=>x&&(x.code=='auth/network-request-failed'||/offline|network|unavailable/i.test(x.message||''));
+const rcModal=(rc,first)=>`<h3>🔑 Your Recovery Key</h3><p style="text-align:center;font-size:20px;font-weight:800;letter-spacing:1px;word-break:break-all">${rc}</p><p><b>Save it now</b> – take a screenshot or send it to yourself on WhatsApp. If you forget your password, this key is the only way to set a new one.</p><a class="bt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('HG Billing recovery key: '+rc)}">Send to my WhatsApp</a><button class="bt s" onclick="navigator.clipboard&&navigator.clipboard.writeText('${rc}');toast('Copied')">Copy</button><button class="bt" onclick="cl()">${first?'I have saved it':'Done'}</button>`;
+function askPw(msg){return new Promise(res=>{window.pwDone=v=>{M=0;render();res(v)};M=`<h3>🔒 ${msg}</h3><input id="apw" type="password" placeholder="Your password" autocomplete="current-password"><button class="bt" onclick="pwDone($('#apw').value)">Continue</button><button class="bt s" onclick="pwDone('')">Cancel</button>`;render()})}
+async function needRC(){if(RCK)return RCK;if(!SH||!U||U.role!='owner')return'';const p=PWM||await askPw('Enter your password to continue');if(!p)return'';
+try{const cu=auth.currentUser,x=(await getDoc(doc(db,'users',cu.uid))).data()||{};if(!x.rce){toast('Set up your recovery key first: Settings → Security');return''}RCK=await unseal(x.rce,p,cu.uid);PWM=p;return RCK}catch(z){toast(netErr(z)?'No internet – try again when online':'Wrong password');return''}}
+
+window.login=async()=>{T0=Date.now();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;window.LUV=u;if(!u||!p)return toast('Enter username and password');FRESH=1;const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Logging in…';bt.disabled=true}
+const list=[];if(u.includes('@'))list.push(u);else{try{const d=await getDoc(doc(db,'unames',u));if(d.exists()&&d.data().e)list.push(d.data().e)}catch(x){}list.push(em(u))} // em(u) = accounts made before this update
+let err;for(const m of [...new Set(list)]){try{await signInWithEmailAndPassword(auth,m,p);PWM=p;return}catch(x){err=x;if(netErr(x))break}}
+FRESH=0;render();toast(netErr(err)?'📴 No internet – check your connection and try again':err&&err.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes, or use Forgot password':'Wrong username or password')};
+window.lo=()=>{push.flush();PWM='';RCK='';return signOut(auth)};
+
 window.reg=async()=>{const g=i=>$('#'+i).value.trim(),un=g('un').toLowerCase(),key=g('lk').toUpperCase();
 if(!/^HG-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)||!g('bn')||!g('on')||!/^\d{10}$/.test(g('mb'))||!UN.test(un)||g('pw').length<6||g('pw')!=g('pw2'))return toast('Fill all * fields: 10-digit mobile, username (letters/numbers, 3+), password 6+ and matching');
-REGING=1;FRESH=1;try{const c=await createUserWithEmailAndPassword(auth,em(un),g('pw')),id=c.user.uid;
-const lk=await getDoc(doc(db,'licences',key)).catch(()=>null);if(!lk||!lk.exists()||lk.data().shop||lk.data().status!='unused'){await c.user.delete().catch(()=>{});REGING=0;FRESH=0;return toast('Invalid or already used licence key – call '+PH)}
+const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Registering…';bt.disabled=true}
+try{const nd=await getDoc(doc(db,'unames',un));if(nd.exists()){render();return toast('Username already taken – choose another')}}catch(x){if(netErr(x)){render();return toast('📴 No internet – registration needs internet')}}
+REGING=1;FRESH=1;try{const E=nem(un),pw=g('pw'),c=await createUserWithEmailAndPassword(auth,E,pw),id=c.user.uid;
+const lk=await getDoc(doc(db,'licences',key)).catch(()=>null);if(!lk||!lk.exists()||lk.data().shop||lk.data().status!='unused'){await c.user.delete().catch(()=>{});REGING=0;FRESH=0;render();return toast('Invalid or already used licence key – call '+PH)}
+const RC=newRC(),n=nrc(RC),[wr,rce]=await Promise.all([seal(pw,n,id),seal(n,pw,id)]);
 const b={name:g('bn'),owner:g('on'),mobile:g('mb'),email:g('em'),type:g('bt'),addr:g('ad'),gst:'',upi:'',ft:'',act:null,lic:key};
-const w=writeBatch(db);w.update(doc(db,'licences',key),{shop:id,status:'used',name:b.name,owner:b.owner,mobile:b.mobile});w.set(doc(db,'users',id),{shop:id,role:'owner'});w.set(doc(db,'shops',id),{b,cats:['Tea','Coffee','Snacks'],tpl:TPL,sess:''});w.set(doc(db,'shops',id,'staff',id),{id,uid:id,u:un,n:g('on'),role:'owner',on:true,pm:[]});await w.commit();
+const w=writeBatch(db);w.update(doc(db,'licences',key),{shop:id,status:'used',name:b.name,owner:b.owner,mobile:b.mobile});w.set(doc(db,'users',id),{shop:id,role:'owner',rce});w.set(doc(db,'shops',id),{b,cats:['Tea','Coffee','Snacks'],tpl:TPL,sess:''});w.set(doc(db,'shops',id,'staff',id),{id,uid:id,u:un,n:g('on'),role:'owner',on:true,pm:[]});w.set(doc(db,'unames',un),{uid:id,s:id,e:E,wr});await w.commit();
 const w2=writeBatch(db);DEFPS.forEach((p,i)=>w2.set(doc(db,'shops',id,'products',String(nid()+i)),{...p,id:nid()+i,o:i}));await w2.commit();
-REGING=0;await boot(c.user)}catch(x){REGING=0;FRESH=0;toast(x.code=='auth/email-already-in-use'?'Username already taken':'Registration failed: '+(x.code||x.message))}};
+PWM=pw;RCK=n;AM='in';REGING=0;await boot(c.user);M=rcModal(RC,1);render()}catch(x){REGING=0;FRESH=0;try{await signOut(auth)}catch(y){}render();toast(netErr(x)?'📴 No internet – try again when online':'Registration failed: '+(x.code||x.message))}};
+
+// Forgot password (login page): username + recovery key + new password
+window.fpw=async()=>{const u=$('#fu').value.trim().toLowerCase(),rc=nrc($('#fk').value),p=$('#fp').value;window.FPV={u,k:$('#fk').value};
+if(!UN.test(u)||rc.length<20||p.length<6||p!=$('#fp2').value)return toast('Enter username, recovery key (20 letters/numbers) and a new password (6+, same twice)');
+const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Please wait…';bt.disabled=true}
+REGING=1;const done=m=>{REGING=0;render();toast(m)};
+try{const d=await getDoc(doc(db,'unames',u));if(!d.exists())return done('Recovery is not set up for this username. Call '+PH);const x=d.data();
+let old;try{old=await unseal(x.wr,rc,x.s)}catch(z){return done('❌ Wrong recovery key')}
+await signInWithEmailAndPassword(auth,x.e,old);const uid=auth.currentUser.uid;await updatePassword(auth.currentUser,p);
+await updateDoc(doc(db,'unames',u),{wr:await seal(p,rc,x.s)});const ud=(await getDoc(doc(db,'users',uid))).data()||{};if(ud.rce)await updateDoc(doc(db,'users',uid),{rce:await seal(rc,p,uid)});
+await signOut(auth);AM='in';window.LUV=u;window.FPV=null;done('✅ Password changed. Login with your new password.')}
+catch(x){try{await signOut(auth)}catch(y){}done(netErr(x)?'📴 No internet – try again when online':'Could not reset the password. Call '+PH+' ('+(x.code||x.message)+')')}};
+
+// Settings > Security
+window.cpw=async()=>{if(U.role!='owner')return toast('Ask the owner to reset your password (Settings → Employees)');const cur=$('#cp0').value,np=$('#cp1').value;if(!cur||np.length<6||np!=$('#cp2').value)return toast('Enter your current password and a new password (6+, same twice)');
+try{const cu=auth.currentUser;await reauthenticateWithCredential(cu,EmailAuthProvider.credential(cu.email,cur));const ud=(await getDoc(doc(db,'users',cu.uid))).data()||{};
+let rc='';if(ud.rce){rc=await unseal(ud.rce,cur,cu.uid)}
+await updatePassword(cu,np);PWM=np;if(rc){RCK=rc;await updateDoc(doc(db,'unames',U.u),{wr:await seal(np,rc,SH)}).catch(fail);await updateDoc(doc(db,'users',cu.uid),{rce:await seal(rc,np,cu.uid)}).catch(fail)}
+['#cp0','#cp1','#cp2'].forEach(k=>{const i=$(k);if(i)i.value=''});log('Password changed');toast(rc?'✅ Password changed':'✅ Password changed. Now make your recovery key below.')}
+catch(x){toast(x.code=='auth/invalid-credential'||x.code=='auth/wrong-password'?'Current password is wrong':netErr(x)?'📴 No internet':'Could not change: '+(x.code||x.message))}};
+async function rcSetup(p){const cu=auth.currentUser,uid=cu.uid;try{
+const ud=(await getDoc(doc(db,'users',uid))).data()||{};let old='';if(ud.rce)old=await unseal(ud.rce,p,uid);else await reauthenticateWithCredential(cu,EmailAuthProvider.credential(cu.email,p));
+const un=await getDoc(doc(db,'unames',U.u));if(un.exists()&&un.data().uid!=uid)return toast('This username is used by another account. Call '+PH);
+const RC=newRC(),n=nrc(RC),w=writeBatch(db),wr=await seal(p,n,SH);
+if(un.exists())w.update(doc(db,'unames',U.u),{wr});else w.set(doc(db,'unames',U.u),{uid,s:SH,e:cu.email,wr});
+if(old)for(const st of S.us.filter(x=>x.role!='owner')){try{const sd=await getDoc(doc(db,'unames',st.u));if(sd.exists()&&sd.data().s==SH)w.update(doc(db,'unames',st.u),{wr:await seal(await unseal(sd.data().wr,old,SH),n,SH)})}catch(z){}}
+w.update(doc(db,'users',uid),{rce:await seal(n,p,uid)});await w.commit();PWM=p;RCK=n;log('Recovery key created');M=rcModal(RC);render()}
+catch(x){toast(x.code=='auth/invalid-credential'||x.code=='auth/wrong-password'||x.name=='OperationError'?'Wrong password':netErr(x)?'📴 No internet':'Could not save: '+(x.code||x.message))}}
+window.rcShow=async()=>{const p=PWM||await askPw('Enter your password to see the key');if(!p)return;try{const cu=auth.currentUser,ud=(await getDoc(doc(db,'users',cu.uid))).data()||{};if(!ud.rce)return rcSetup(p);RCK=await unseal(ud.rce,p,cu.uid);PWM=p;M=rcModal(pretty(RCK));render()}catch(x){toast(netErr(x)?'📴 No internet':'Wrong password')}};
+window.rcNew=async()=>{const p=PWM||await askPw('Enter your password to make a new key');if(p)rcSetup(p)};
+
+// Owner resets a staff member's password
+window.rsp=id=>{const st=S.us.find(x=>x.id==id);if(!st)return;M=`<h3>Reset password – ${e(st.n)}</h3><input id="rn" type="password" placeholder="New password for staff (6+)"><input id="rm" type="password" placeholder="Your own password (owner)"><button class="bt" onclick="rsp2('${id}')">Reset password</button><button class="bt s" onclick="cl()">Cancel</button>`;render()};
+window.rsp2=async id=>{const st=S.us.find(x=>x.id==id),np=$('#rn').value,op=$('#rm').value;if(np.length<6||!op)return toast('Enter new password (6+) and your own password');
+try{const cu=auth.currentUser,ud=(await getDoc(doc(db,'users',cu.uid))).data()||{};if(!ud.rce)return toast('Set up your recovery key first: Settings → Security');let rc;try{rc=await unseal(ud.rce,op,cu.uid)}catch(z){return toast('Your password is wrong')}
+const sd=await getDoc(doc(db,'unames',st.u));if(!sd.exists()||sd.data().s!=SH)return toast('This staff account was made before the update. Remove it and add again.');
+const sx=sd.data(),old=await unseal(sx.wr,rc,SH),sa=getAuth(secApp());await signInWithEmailAndPassword(sa,sx.e,old);await updatePassword(sa.currentUser,np);await signOut(sa);
+await updateDoc(doc(db,'unames',st.u),{wr:await seal(np,rc,SH)});PWM=op;RCK=rc;M=0;render();log('Staff password reset '+st.n);toast('✅ Password reset for '+st.n)}
+catch(x){toast(netErr(x)?'📴 No internet':'Could not reset: '+(x.code||x.message))}};
+
+// Add staff: unique login e-mail + username registry (so removing staff frees the username)
 window.ea=async()=>{const n=$('#en').value.trim(),u=$('#eu').value.trim().toLowerCase(),p=$('#ep').value;if(S.us.length>1)return toast('Only one staff account is allowed');
 if(!n||!UN.test(u)||p.length<6)return toast('Enter name, username (3+ letters/numbers) and a 6+ character password');
-try{const sec=getApps().find(a=>a.name=='sec')||initializeApp(cfg,'sec'),sa=getAuth(sec),c=await createUserWithEmailAndPassword(sa,em(u),p);await signOut(sa);
-await setDoc(doc(db,'users',c.user.uid),{shop:SH,role:'staff'});await setDoc(doc(db,'shops',SH,'staff',c.user.uid),{id:c.user.uid,uid:c.user.uid,u,n,role:'staff',on:true,pm:['bill']});log('Staff added '+n)}
-catch(x){toast(x.code=='auth/email-already-in-use'?'Username already taken':'Could not add staff: '+(x.code||x.message))}};
+try{if((await getDoc(doc(db,'unames',u))).exists())return toast('Username already taken');const rc=await needRC();if(!rc)return;
+const E=nem(u),sa=getAuth(secApp()),c=await createUserWithEmailAndPassword(sa,E,p);await signOut(sa);const uid=c.user.uid,w=writeBatch(db);
+w.set(doc(db,'users',uid),{shop:SH,role:'staff'});w.set(doc(db,'shops',SH,'staff',uid),{id:uid,uid,u,n,role:'staff',on:true,pm:['bill']});w.set(doc(db,'unames',u),{uid,s:SH,e:E,wr:await seal(p,rc,SH)});await w.commit();log('Staff added '+n);toast('✅ Staff added')}
+catch(x){toast(netErr(x)?'📴 No internet':'Could not add staff: '+(x.code||x.message))}};
+// Remove staff: revoke access (users doc) and free the username; their old login can no longer open any data.
+const rmStaff=id=>{const u=S.us.find(x=>x.id==id);if(!u)return;cl();deleteDoc(doc(db,'users',id)).catch(()=>{});deleteDoc(doc(db,'unames',u.u)).catch(()=>{});S.us=S.us.filter(x=>x.id!=id);log('Staff removed '+u.n);save();toast('Staff removed. The username can be used again.')};
 window.rs2=()=>{const d=RD;['ps','bw','sl','lg','vd'].forEach(k=>{const have=new Set(S[k].map(x=>String(x.id)));(d[k]||[]).forEach(x=>{if(!have.has(String(x.id)))S[k].push(x)})});S.cats=[...new Set([...S.cats,...(d.cats||[])])];save();cl();toast('Old data imported')};
 window.nk=async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>A[b%A.length]).join(''),key='HG-'+r(4)+'-'+r(4);await setDoc(doc(db,'licences',key),{key,status:'unused',ext:0,shop:null,created:Date.now()}).catch(fail);toast('Key created: '+key)};
 window.ar=async(k,a)=>{const l=(S.al||[]).find(x=>x.key==k);if(!l)return;await updateDoc(doc(db,'licences',k),a=='renew'?{ext:(l.ext||0)+365}:{status:l.status=='suspended'?'used':'suspended'}).catch(fail)};
+window.FB.rmStaff=rmStaff;
+
+/* ---- Internet warning banner + install support ---- */
+const nb=document.getElementById('net');let slow=false;window.NETDOWN=false;
+function netUI(){if(!nb)return;const off=!navigator.onLine||window.NETDOWN,c=navigator.connection||{},sl=!off&&(slow||/(^|-)2g$/.test(c.effectiveType||'')||c.rtt>1500);
+nb.className=off?'':'slow';nb.style.display=off||sl?'block':'none';nb.textContent=off?'📴 No internet – bills are saved on this phone and upload automatically when you are online again':sl?'🐢 Slow internet – saving and loading may take longer':''}
+async function ping(){if(!navigator.onLine){netUI();return}const t=Date.now();try{await fetch('sw.js?ping='+t,{cache:'no-store'});const d=Date.now()-t;window.NETDOWN=false;slow=d>2000}catch(x){window.NETDOWN=true}netUI()}
+addEventListener('online',ping);addEventListener('offline',netUI);setInterval(ping,15000);ping();
+let IE=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();IE=e});
+window.inst=async()=>{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return toast('App is already installed');
+if(IE){IE.prompt();try{await IE.userChoice}catch(x){}IE=null;return}
+toast(/iphone|ipad|ipod/i.test(navigator.userAgent)?'iPhone: tap Share → Add to Home Screen':'Open the browser menu ⋮ and tap Install app / Add to Home screen')};
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
