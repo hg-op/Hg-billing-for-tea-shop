@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HG Billing - install check</title><link rel="manifest" href="manifest.webmanifest">
+<style>body{font:15px system-ui,sans-serif;margin:0;padding:14px;background:#fbf6ee;color:#2b1d12}h2{margin:0 0 4px}p{margin:4px 0 12px;color:#6b5a4a}
+.r{background:#fff;border:1px solid #e3d6c4;border-radius:12px;padding:10px 12px;margin:8px 0}.r b{display:block}.r small{display:block;color:#6b5a4a;margin-top:3px}
+.ok{border-left:6px solid #2e9e57}.no{border-left:6px solid #d6453d}.wa{border-left:6px solid #d69e2e}button{border:0;border-radius:12px;padding:13px;background:#8a4b1f;color:#fff;font-weight:700;width:100%;margin-top:8px;font-size:16px}</style></head><body>
+<h2>🍵 HG Billing – install check</h2><p>Open this page on the same web address as your app. Take a screenshot of the result and send it to me.</p><div id="o"></div><button id="ib" style="display:none">📲 Install now</button>
+<script>
+const o=document.getElementById('o'),add=(k,t,h)=>{const d=document.createElement('div');d.className='r '+(k===true?'ok':k===false?'no':k==='i'?'':'wa');d.innerHTML='<b>'+(k===true?'✅ ':k===false?'❌ ':k==='i'?'':'⚠️ ')+t+'</b>'+(h?'<small>'+h+'</small>':'');o.appendChild(d)};
+let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+const get=async u=>{try{const r=await fetch(u,{cache:'no-store'});return{r,ct:r.headers.get('content-type')||''}}catch(e){return{err:e}}};
+(async()=>{
+ const ua=navigator.userAgent,inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
+ add('i','Address checked: '+location.href.split('?')[0],null);
+ add(isSecureContext,'Secure address (https)',isSecureContext?'':'Open the https:// link of your site. Install does not work on http:// or from a file.');
+ add(!inapp,'Opened in a real browser',inapp?'You are inside another app (WhatsApp/Facebook etc.). Tap ⋮ → Open in Chrome, then check again.':ua.replace(/\).*/,')'));
+ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)add(true,'You are already running the installed app',null);
+ const m=await get('manifest.webmanifest');let mj=null;
+ if(m.err)add(false,'manifest.webmanifest cannot be loaded','Upload the file manifest.webmanifest next to index.html. ('+m.err.message+')');
+ else{add(m.r.ok,'manifest.webmanifest found (HTTP '+m.r.status+')',m.r.ok?'':'The file is missing on your hosting. Upload manifest.webmanifest in the same folder as index.html.');
+  if(m.r.ok){try{mj=JSON.parse(await m.r.text())}catch(e){}
+   add(!!mj,'manifest.webmanifest is valid JSON',mj?'':'The address returned a web page, not the manifest. The file is missing or your hosting redirects everything to index.html.')}}
+ if(mj){add(!!(mj.name||mj.short_name),'App name in manifest',null);add(['standalone','fullscreen','minimal-ui'].includes(mj.display),'Display mode "'+mj.display+'"',null);add(!!mj.start_url,'start_url "'+mj.start_url+'"',null);
+  const ic=mj.icons||[],has=s=>ic.some(i=>(i.sizes||'').split(' ').includes(s)&&/png|webp|svg/.test(i.type||''));
+  add(has('192x192')&&has('512x512'),'Icons 192x192 and 512x512 listed',null);
+  for(const i of ic){const u=new URL(i.src,location.href).href,g=await get(u);const good=g.r&&g.r.ok&&/image/.test(g.ct);add(good,'Icon file '+i.src+(g.r?' (HTTP '+g.r.status+')':''),good?'':'Upload this icon into the folder "'+i.src.split('/').slice(0,-1).join('/')+'" (the folder name must be exactly "icons", small letters).')}}
+ const s=await get('sw.js');
+ if(s.err||!s.r.ok)add(false,'sw.js cannot be loaded'+(s.r?' (HTTP '+s.r.status+')':''),'Upload sw.js next to index.html. Without it the app cannot be installed.');
+ else add(/javascript|ecmascript/.test(s.ct),'sw.js is served as JavaScript',/javascript|ecmascript/.test(s.ct)?'':'sw.js returned a web page ('+s.ct+') - the file is missing or redirected to index.html.');
+ try{const rg=await navigator.serviceWorker.getRegistration('./');add(rg?(rg.active?true:null):null,rg?'Offline helper (service worker) is '+(rg.active?'running':'installing'):'Offline helper not registered yet',rg?'Scope: '+rg.scope:'Open your app page (index.html) once, wait 5 seconds, then open this check again.')}catch(e){add(false,'Service worker not supported here',e.message)}
+ await new Promise(r=>setTimeout(r,2500));
+ if(ip){add(true,'Chrome says: this app CAN be installed','Tap the button below.');const b=document.getElementById('ib');b.style.display='block';b.onclick=async()=>{try{ip.prompt();await ip.userChoice}catch(e){}}}
+ else add(null,'Chrome has not offered the install yet','If everything above is ✅: it may be installed already (look for "HG Billing" on your home screen / app list), or you are not in Chrome/Edge/Samsung Internet. If anything above is ❌, fix that first, then reopen this page.');
+})();
+</script></body></html>
