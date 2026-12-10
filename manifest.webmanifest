@@ -1,7 +1,7 @@
 {
-  "name": "HG Billing Management",
-  "short_name": "HG Billing",
-  "description": "Tea shop billing, udhaar and reports",
+  "name": "Vyro",
+  "short_name": "Vyro",
+  "description": "Billing, udhaar and reports",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
