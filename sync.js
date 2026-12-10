@@ -27,7 +27,7 @@ function push(){clearTimeout(push.t);push.t=setTimeout(doPush,40)}
 push.flush=()=>{clearTimeout(push.t);doPush()};
 addEventListener('pagehide',()=>push.flush());document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')push.flush()});
 const slog=x=>{if(SH)addDoc(collection(db,'shops',SH,'logs'),x).catch(()=>{})};
-const last=()=>S.sl.concat(S.vd||[]).reduce((m,x)=>{const g=/^HG\d{6}-(\d+)$/.exec(String(x.bill));return g&&+g[1]>m?+g[1]:m},0); // only plain numbers count (offline numbers like HG241209-K7Q2-0003 must not push the counter up)
+const last=()=>S.sl.concat(S.vd||[]).reduce((m,x)=>{const g=/^(?:HG|VY)\d{6}-(\d+)$/.exec(String(x.bill));return g&&+g[1]>m?+g[1]:m},0); // only plain numbers count (offline numbers like HG241209-K7Q2-0003 must not push the counter up)
 let BN=0,OFFN=0;
 // Bill numbers: the NEXT number is worked out on the phone at once (shared counter kept live by a listener + the newest bill we know),
 // so billing never waits for the internet. The shared counter is moved forward in the background. If the phone is really offline,

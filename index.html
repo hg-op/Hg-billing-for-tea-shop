@@ -284,7 +284,7 @@ async function done(){if(window.BZ)return;window.BZ=1;try{await done2()}finally{
 async function done2(){const t=tot(),a={};MODES.forEach(m=>a[m]=+$('#p_'+m).value||0);if(!t.n||Math.abs(a.cash+a.upi+a.card+a.credit-t.t)>.001)return toast('Payments must total '+R(t.t));
 let bid=0,due=0;if(a.credit>0){const v=$('#bw').value;if(v=='new'){const n=$('#nn').value.trim(),p=$('#np').value.trim();if(!n||!/^\d{10}$/.test(p))return toast('Enter borrower name and 10-digit mobile');bid=nid();S.bw.push({id:bid,n,ph:p,days:7,notes:''});log('New borrower '+n)}else if(v)bid=+v;else return toast('Select a borrower');
 const dv=$('#dt').value,dy=$('#x_dy').value;due=dv?sod(dv+'T00:00'):sod(Date.now())+(dy=='c'?+$('#cd').value||7:+dy)*DAY}
-const id=nid(),bn=await nextBill(),bill='HG'+new Date().toLocaleDateString('en-CA').slice(2).replace(/-/g,'')+'-'+String(bn).padStart(4,'0');
+const id=nid(),bn=await nextBill(),bill='VY'+new Date().toLocaleDateString('en-CA').slice(2).replace(/-/g,'')+'-'+String(bn).padStart(4,'0');
 S.sl.push({id,bill,d:Date.now(),it:t.l.map(x=>({n:x.n,p:x.p,q:x.q})),q:t.n,s:t.s,dc:t.d,t:t.t,pay:a,bid,emp:U.n});if(a.credit>0)S.lg.push({id:nid(),bid,t:'cr',a:a.credit,d:Date.now(),due,bill});
 log('Bill '+bill+' '+R(t.t));save();cart={};dsc=0;
 const tx=`*${S.b.name}*\n${S.b.addr?S.b.addr+'\n':''}${S.b.gst?'GSTIN: '+S.b.gst+'\n':''}Bill: ${bill}\n`+t.l.map(x=>`${x.n} x${x.q} = ${R(x.p*x.q)}`).join('\n')+`\n*Total: ${R(t.t)}*\n${S.b.upi?'UPI: '+S.b.upi+'\n':''}${S.b.ft||'Thank you! Visit again 🍵'}`;
