@@ -48,7 +48,7 @@ async function boot(u){TB=Date.now();stop();let mp=null;try{mp=JSON.parse(localS
 if(!mp){const[ad,um]=await Promise.all([getDoc(doc(db,'admins',u.uid)).catch(()=>null),getDoc(doc(db,'users',u.uid)).catch(()=>null)]);mp=ad&&ad.exists()?{a:1}:um&&um.exists()?{s:um.data().shop}:null;if(mp)try{localStorage.setItem('hg_map_'+u.uid,JSON.stringify(mp))}catch(x){}}
 if(!mp){toast('Account not found – call '+PH);return signOut(auth)}
 if(mp.a){S=blank();S.al=[];S.as=[];unsubs.push(onSnapshot(collection(db,'licences'),s=>{S.al=s.docs.map(d=>d.data());ren()}),onSnapshot(collection(db,'shops'),s=>{S.as=s.docs.map(d=>d.data());ren()}));U={role:'admin',id:u.uid,n:'Admin',pm:[]};M=0;return render()}
-SH=mp.s;let got=0,go;const all=new Promise(r=>go=r),seen={};
+SH=mp.s;S=blank();let got=0,go;const all=new Promise(r=>go=r),seen={};
 const sub=(key,ref,fn)=>unsubs.push(onSnapshot(ref,s=>{fn(s);if((key=='shop'||key=='us')&&!seen[key]){seen[key]=1;if(++got==2)go()}if(READY)ren()},err=>{if(err&&err.code=='permission-denied'){try{localStorage.removeItem('hg_map_'+u.uid)}catch(x){}toast('Access denied – call '+PH);signOut(auth)}}));
 sub('shop',doc(db,'shops',SH),s=>{if(!s.exists())return;const d=s.data();S.b=d.b;if(d.b&&d.b.lic&&!LSUB){LSUB=1;unsubs.push(onSnapshot(doc(db,'licences',d.b.lic),x=>{S.L=x.exists()?x.data():null;if(READY)ren()},()=>{}))}S.cats=d.cats||[];S.tpl=d.tpl||TPL;prevCfg=ss({b:S.b,cats:S.cats,tpl:S.tpl});
 if(U&&U.role=='owner'&&d.sess&&localStorage.getItem('hg_sid')!=d.sess){toast('Logged out – admin signed in on another device');signOut(auth)}});
@@ -61,7 +61,7 @@ sub('ac',query(collection(db,'shops',SH,'logs'),orderBy('d','desc'),limit(30)),s
 await all;U=S.us.find(x=>x.id==u.uid);if(!U||!U.on){toast('Account disabled – call '+PH);return signOut(auth)}
 if(U.role=='owner'&&!S.b.act){const t0=Date.now();S.b.act=t0;updateDoc(doc(db,'shops',SH),{'b.act':t0}).catch(x=>alert('Could not save the licence start date: '+(x.code||x.message)+'\nCheck that firestore.rules is published in Firebase.'))}
 if(FRESH){FRESH=0;activate()}V=can('bill')?'pos':'set';READY=1;fixProducts();render();if(DBG)toast('Login '+(Date.now()-(T0||TB))+' ms (data load '+(Date.now()-TB)+' ms)'+(flag('lp')?' · long-polling':''))}
-onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){window.BOOT=0;PWM='';RCK='';stop();U=null;S=blank();M=0;cart={};render();return}boot(u)});
+onAuthStateChanged(auth,u=>{if(REGING)return;if(!u){window.BOOT=0;PWM='';RCK='';stop();U=null;S=blank();M=0;cart={};dsc=0;render();return}boot(u)});
 /* ================= Usernames, recovery key, passwords ================= */
 // Each person has ONE Firebase login. Password-reset-by-key works like this (no server needed):
 //   unames/{username}  (public "get") = {uid, s:shop, e:login-email, wr: AES(password, recoveryKey)}
@@ -88,11 +88,11 @@ const EMS={},findEm=u=>EMS[u]||(EMS[u]=(async()=>{try{const d=await getDoc(doc(d
 document.addEventListener('change',ev=>{const u=ev.target.id=='lu'&&ev.target.value.trim().toLowerCase();if(u&&UN.test(u))findEm(u)});
 window.login=async()=>{T0=Date.now();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;window.LUV=u;if(!u||!p)return toast('Enter username and password');FRESH=1;const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Logging in…';bt.disabled=true}
 const list=[];if(u.includes('@'))list.push(u);else{const m=await findEm(u);if(m)list.push(m);list.push(em(u))} // em(u) = accounts made before this update
-let err;for(const m of [...new Set(list)]){try{await signInWithEmailAndPassword(auth,m,p);PWM=p;return}catch(x){err=x;if(netErr(x)||x.code=='auth/too-many-requests')break}}
+let err;for(const m of [...new Set(list)]){try{await signInWithEmailAndPassword(auth,m,p);PWM=p;delete EMS[u];return}catch(x){err=x;if(netErr(x)||x.code=='auth/too-many-requests')break}}
 delete EMS[u];if(UN.test(u))findEm(u);FRESH=0;render();toast(netErr(err)?'📴 No internet – check your connection and try again':err&&err.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes, or use Forgot password':'Wrong username or password')};
 window.lo=()=>{push.flush();PWM='';RCK='';return signOut(auth)};
 
-window.reg=async()=>{let made=0;const g=i=>$('#'+i).value.trim(),un=g('un').toLowerCase(),key=g('lk').toUpperCase();
+window.reg=async()=>{let made=0;const g=i=>{const x=$('#'+i).value;return i.startsWith('pw')?x:x.trim()},un=g('un').toLowerCase(),key=g('lk').toUpperCase();
 if(!/^HG-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)||!g('bn')||!g('on')||!/^\d{10}$/.test(g('mb'))||!UN.test(un)||g('pw').length<6||g('pw')!=g('pw2'))return toast('Fill all * fields: 10-digit mobile, username (letters/numbers, 3+), password 6+ and matching');
 const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Registering…';bt.disabled=true}
 try{const nd=await getDoc(doc(db,'unames',un));if(nd.exists()){render();return toast('Username already taken – choose another')}}catch(x){if(netErr(x)){render();return toast('📴 No internet – registration needs internet')}}
