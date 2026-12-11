@@ -39,9 +39,9 @@ try{OFFN=+localStorage.getItem('hg_offn')||0}catch(z){}OFFN++;try{localStorage.s
 // Older sales (before the 60-day window) are loaded only when a History/Reports range needs them (max 400 days back).
 async function need(from){if(!SH||!READY||!CUT||from>=CUT||OLDBUSY)return;from=Math.max(from,Date.now()-400*864e5);if(from>=OLD0)return;
 OLDBUSY=1;FB.loading=1;toast('Loading older sales…');
-try{const s=await getDocs(query(collection(db,'shops',SH,'sales'),where('d','>=',from),where('d','<',CUT))),have=new Set((S.old||[]).map(x=>String(x.id)));S.old=(S.old||[]).concat(s.docs.map(d=>d.data()).filter(x=>!have.has(String(x.id))))}catch(x){fail(x)}
-OLD0=from;OLDBUSY=0;FB.loading=0;ren()}
-window.FB={push,log:slog,flush:push.flush,need,loading:0};
+try{const s=await getDocs(query(collection(db,'shops',SH,'sales'),where('d','>=',from),where('d','<',OLD0<Infinity?OLD0:CUT))),have=new Set((S.old||[]).map(x=>String(x.id)));S.old=(S.old||[]).concat(s.docs.map(d=>d.data()).filter(x=>!have.has(String(x.id))));OLD0=from}catch(x){fail(x)}
+OLDBUSY=0;FB.loading=0;ren()}
+window.FB={push,log:slog,flush:push.flush,need,loading:0,delSale:id=>deleteDoc(doc(db,'shops',SH,'sales',String(id))).catch(fail)};
 function activate(){const sid=Math.random().toString(36).slice(2);try{localStorage.setItem('hg_sid',sid)}catch(x){}if(U.role!='owner')return;const f=S.b.act?{sess:sid}:{'b.act':Date.now(),sess:sid};if(!S.b.act)S.b.act=f['b.act'];updateDoc(doc(db,'shops',SH),f).catch(fail)}
 function fixProducts(){if(!SH||!U||U.role!='owner'||!STRAY.length)return;const w=writeBatch(db),moved=new Set();STRAY.forEach(z=>{const nid_=z.x.id==null?'':String(z.x.id);if(nid_&&!HAVE.has(nid_)&&!moved.has(nid_)){w.set(doc(db,'shops',SH,'products',nid_),z.x);moved.add(nid_)}w.delete(doc(db,'shops',SH,'products',z.doc))});STRAY=[];w.commit().catch(()=>{})}
 async function boot(u){TB=Date.now();stop();let mp=null;try{mp=JSON.parse(localStorage.getItem('hg_map_'+u.uid))}catch(x){}
@@ -53,7 +53,7 @@ const sub=(key,ref,fn)=>unsubs.push(onSnapshot(ref,s=>{fn(s);if((key=='shop'||ke
 sub('shop',doc(db,'shops',SH),s=>{if(!s.exists())return;const d=s.data();S.b=d.b;if(d.b&&d.b.lic&&!LSUB){LSUB=1;unsubs.push(onSnapshot(doc(db,'licences',d.b.lic),x=>{S.L=x.exists()?x.data():null;if(READY)ren()},()=>{}))}S.cats=d.cats||[];S.tpl=d.tpl||TPL;prevCfg=ss({b:S.b,cats:S.cats,tpl:S.tpl});
 if(U&&U.role=='owner'&&d.sess&&localStorage.getItem('hg_sid')!=d.sess){toast('Logged out – admin signed in on another device');signOut(auth)}});
 unsubs.push(onSnapshot(doc(db,'shops',SH,'meta','counter'),s=>{S.bnc=s.exists()?s.data().bn:0},()=>{}));
-CUT=Date.now()-31*864e5;
+CUT=Date.now()-7*864e5;   // only the last 7 days load at login; older sales load on demand (History / Reports / Cancel) via need()
 for(const k in COLS)sub(k,k=='sl'?query(collection(db,'shops',SH,'sales'),where('d','>=',CUT)):collection(db,'shops',SH,COLS[k]),s=>{S[k]=s.docs.map(d=>d.data()).sort(cmp(k));prev[k]=new Map(S[k].map(x=>[String(x.id),k=='sl'?1:ss(x)]));
 if(k=='ps'){HAVE=new Set(s.docs.map(d=>d.id));STRAY=s.docs.filter(d=>String(d.data().id)!==d.id).map(d=>({doc:d.id,x:d.data()}))}
 if(k=='us'&&U){const n=S.us.find(x=>x.id==U.id);if(!n||!n.on){signOut(auth);return}U=n}});

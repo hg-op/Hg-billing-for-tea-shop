@@ -1,6 +1,6 @@
 // HG Billing service worker: opens instantly and works offline (data itself is kept by Firestore's offline cache).
 // Change VER every time you upload a new version of the files (it clears the phone's old saved copy).
-const VER = 'hgfb-v8';
+const VER = 'hgfb-v9';
 const SHELL = ['./', 'index.html', 'sync.js', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 self.addEventListener('install', (e) => {
   // cache:'reload' = take the files from the server, never from the browser's own (possibly old) copy
