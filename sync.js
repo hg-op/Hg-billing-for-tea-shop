@@ -1,6 +1,6 @@
 import{initializeApp,getApps}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,orderBy,limit,where,addDoc,writeBatch,runTransaction,getDocs,getDocFromServer}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,orderBy,limit,where,addDoc,writeBatch,runTransaction,getDocs,getDocFromServer,getDocsFromServer}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{cfg}from'./firebase-config.js';
 // Speed test switches (open the app once with ?dbg=1 and/or ?lp=1 ; turn off with ?dbg=0 / ?lp=0). Saved on this phone.
 try{const qp=new URLSearchParams(location.search);['dbg','lp'].forEach(k=>{if(qp.has(k))localStorage.setItem('hg_'+k,qp.get(k))})}catch(x){}
@@ -83,10 +83,13 @@ function askPw(msg){return new Promise(res=>{window.pwDone=v=>{M=0;render();res(
 async function needRC(){if(RCK)return RCK;if(!SH||!U||U.role!='owner')return'';const p=PWM||await askPw('Enter your password to continue');if(!p)return'';
 try{const cu=auth.currentUser,x=(await getDocFromServer(doc(db,'users',cu.uid))).data()||{};if(!x.rce){toast('Set up your recovery key first: Settings → Security → Show');return''}RCK=await unseal(x.rce,p,cu.uid);PWM=p;return RCK}catch(z){toast(netErr(z)?'No internet – try again when online':'Wrong password');return''}}
 
+// Look up the username as soon as it is typed, so Login does not have to wait for it
+const EMS={},findEm=u=>EMS[u]||(EMS[u]=(async()=>{try{const d=await getDoc(doc(db,'unames',u)),m=d.exists()&&d.data().e;if(m)return m}catch(x){}delete EMS[u]})());
+document.addEventListener('change',ev=>{const u=ev.target.id=='lu'&&ev.target.value.trim().toLowerCase();if(u&&UN.test(u))findEm(u)});
 window.login=async()=>{T0=Date.now();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;window.LUV=u;if(!u||!p)return toast('Enter username and password');FRESH=1;const bt=document.querySelector('#app .bt');if(bt){bt.textContent='⏳ Logging in…';bt.disabled=true}
-const list=[];if(u.includes('@'))list.push(u);else{try{const d=await getDoc(doc(db,'unames',u));if(d.exists()&&d.data().e)list.push(d.data().e)}catch(x){}list.push(em(u))} // em(u) = accounts made before this update
-let err;for(const m of [...new Set(list)]){try{await signInWithEmailAndPassword(auth,m,p);PWM=p;return}catch(x){err=x;if(netErr(x))break}}
-FRESH=0;render();toast(netErr(err)?'📴 No internet – check your connection and try again':err&&err.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes, or use Forgot password':'Wrong username or password')};
+const list=[];if(u.includes('@'))list.push(u);else{const m=await findEm(u);if(m)list.push(m);list.push(em(u))} // em(u) = accounts made before this update
+let err;for(const m of [...new Set(list)]){try{await signInWithEmailAndPassword(auth,m,p);PWM=p;return}catch(x){err=x;if(netErr(x)||x.code=='auth/too-many-requests')break}}
+delete EMS[u];if(UN.test(u))findEm(u);FRESH=0;render();toast(netErr(err)?'📴 No internet – check your connection and try again':err&&err.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes, or use Forgot password':'Wrong username or password')};
 window.lo=()=>{push.flush();PWM='';RCK='';return signOut(auth)};
 
 window.reg=async()=>{let made=0;const g=i=>$('#'+i).value.trim(),un=g('un').toLowerCase(),key=g('lk').toUpperCase();
@@ -157,7 +160,8 @@ w.set(doc(db,'users',uid),{shop:SH,role:'staff'});w.set(doc(db,'shops',SH,'staff
 catch(x){toast(netErr(x)?'📴 No internet':'Could not add staff: '+(x.code||x.message))}});
 // Remove staff: revoke access (users doc) and free the username; their old login can no longer open any data.
 const rmStaff=id=>{const u=S.us.find(x=>x.id==id);if(!u)return;cl();deleteDoc(doc(db,'users',id)).catch(()=>{});deleteDoc(doc(db,'unames',u.u)).catch(()=>{});S.us=S.us.filter(x=>x.id!=id);log('Staff removed '+u.n);save();toast('Staff removed. The username can be used again.')};
-window.rs2=()=>{const d=RD;['ps','bw','sl','lg','vd'].forEach(k=>{const have=new Set(S[k].map(x=>String(x.id)));(d[k]||[]).forEach(x=>{if(!have.has(String(x.id)))S[k].push(x)})});S.cats=[...new Set([...S.cats,...(d.cats||[])])];save();cl();toast('Old data imported')};
+window.rs2=once(async()=>{const d=RD;let all;cl();toast('Checking old data…');try{all=await FB.exportAll()}catch(x){return toast('Restore needs internet')}
+const gone=new Set(all.vd.map(x=>String(x.id)));['ps','bw','sl','lg','vd'].forEach(k=>{const have=new Set(all[k].map(x=>String(x.id)));(d[k]||[]).forEach(x=>{const i=String(x.id);if(!have.has(i)&&!(k=='sl'&&gone.has(i)))S[k].push(x)})});S.cats=[...new Set([...S.cats,...(d.cats||[])])];save();render();toast('Old data imported')});
 window.nk=async()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>A[b%A.length]).join(''),key='HG-'+r(4)+'-'+r(4);await setDoc(doc(db,'licences',key),{key,status:'unused',ext:0,shop:null,created:Date.now()}).catch(fail);toast('Key created: '+key)};
 window.ar=async(k,a)=>{const l=(S.al||[]).find(x=>x.key==k);if(!l)return;await updateDoc(doc(db,'licences',k),a=='renew'?{ext:(l.ext||0)+365}:{status:l.status=='suspended'?'used':'suspended'}).catch(fail)};
 window.FB.rmStaff=rmStaff;
@@ -174,5 +178,5 @@ const ip=window.__ip;if(ip){window.__ip=null;try{ip.prompt();const c=await ip.us
 const ua=navigator.userAgent;
 toast(/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua)?'Open this link in Chrome first (⋮ → Open in browser), then tap Install':/iphone|ipad|ipod/i.test(ua)?(/CriOS|FxiOS|EdgiOS/i.test(ua)?'iPhone: open this page in Safari, then tap Share → Add to Home Screen':'iPhone: tap Share → Add to Home Screen'):!isSecureContext?'Install needs a secure (https) web address':'Open the browser menu ⋮ and tap Install app / Add to Home screen')};
 // Full backup: ALL sales from the server (the screen only keeps the last 31 days in memory).
-window.FB.exportAll=async()=>{let sales;try{sales=(await getDocs(collection(db,'shops',SH,'sales'))).docs.map(d=>d.data())}catch(x){sales=S.sl.concat(S.old||[])}
+window.FB.exportAll=async()=>{const sales=(await getDocsFromServer(collection(db,'shops',SH,'sales'))).docs.map(d=>d.data());  // fails when offline, so a backup is never silently incomplete
 return{v:2,at:Date.now(),b:S.b,cats:S.cats,tpl:S.tpl,us:S.us,ps:S.ps,bw:S.bw,lg:S.lg,vd:S.vd||[],sl:sales.sort((a,b)=>a.d-b.d)}};
