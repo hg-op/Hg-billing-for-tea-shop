@@ -13,7 +13,7 @@ const blank=()=>({b:null,us:[],cats:[],ps:[],sl:[],bw:[],lg:[],vd:[],ac:[],tpl:T
 const fail=x=>toast('Not saved: '+(x.code||x.message));
 const ren=()=>{clearTimeout(ren.t);ren.t=setTimeout(()=>{if(U&&!M&&!document.activeElement?.matches('input,textarea,select'))render()},150)};
 const cmp=k=>(a,b)=>k=='ps'?(a.o||0)-(b.o||0)||a.id-b.id:k=='us'?(a.role=='owner'?-1:1):a.id-b.id;
-const stop=()=>{CUT=0;OLD0=Infinity;OLDBUSY=0;BN=0;STRAY=[];HAVE=new Set();try{S.old=[]}catch(x){}unsubs.forEach(f=>f());unsubs=[];prev={};prevCfg='';SH=null;READY=0;LSUB=0};
+const stop=()=>{if(window.FB)FB.err=0;CUT=0;OLD0=Infinity;OLDBUSY=0;BN=0;STRAY=[];HAVE=new Set();try{S.old=[]}catch(x){}unsubs.forEach(f=>f());unsubs=[];prev={};prevCfg='';SH=null;READY=0;LSUB=0};
 function doPush(){if(!SH||!READY)return;const t0=Date.now();const c=ss({b:S.b,cats:S.cats,tpl:S.tpl});
 if(c!==prevCfg){prevCfg=c;updateDoc(doc(db,'shops',SH),{b:S.b,cats:S.cats,tpl:S.tpl}).catch(fail)}
 const ed=!!U&&can('edit');
@@ -37,11 +37,11 @@ let CB=0;const bump=()=>{if(CB||!SH)return;CB=1;const n=BN;runTransaction(db,asy
 window.nextBill=()=>{if(SH&&navigator.onLine&&!window.NETDOWN){const n=Math.max(S.bnc||0,last(),BN)+1;BN=n;bump();return n}
 try{OFFN=+localStorage.getItem('hg_offn')||0}catch(z){}OFFN++;try{localStorage.setItem('hg_offn',String(OFFN))}catch(z){}return DEV+'-'+String(OFFN).padStart(4,'0')};
 // Older sales (before the 60-day window) are loaded only when a History/Reports range needs them (max 400 days back).
-async function need(from){if(!SH||!READY||!CUT||from>=CUT||OLDBUSY)return;from=Math.max(from,Date.now()-400*864e5);if(from>=OLD0)return;
-OLDBUSY=1;FB.loading=1;toast('Loading older sales…');
-try{const s=await getDocs(query(collection(db,'shops',SH,'sales'),where('d','>=',from),where('d','<',OLD0<Infinity?OLD0:CUT))),have=new Set((S.old||[]).map(x=>String(x.id)));S.old=(S.old||[]).concat(s.docs.map(d=>d.data()).filter(x=>!have.has(String(x.id))));OLD0=from}catch(x){fail(x)}
+async function need(from){if(!SH||!READY||!CUT||from>=CUT||OLDBUSY||FB.err)return;from=Math.max(from,Date.now()-400*864e5);if(from>=OLD0)return;
+const sh=SH;OLDBUSY=1;FB.loading=1;
+try{const s=await getDocsFromServer(query(collection(db,'shops',SH,'sales'),where('d','>=',from),where('d','<',OLD0<Infinity?OLD0:CUT))),have=new Set((S.old||[]).map(x=>String(x.id)));if(sh!==SH)return;S.old=(S.old||[]).concat(s.docs.map(d=>d.data()).filter(x=>!have.has(String(x.id))));OLD0=from}catch(x){FB.err=1}
 OLDBUSY=0;FB.loading=0;ren()}
-window.FB={push,log:slog,flush:push.flush,need,loading:0,delSale:id=>deleteDoc(doc(db,'shops',SH,'sales',String(id))).catch(fail)};
+window.FB={ready:f=>!CUT||f>=CUT||Math.max(f,Date.now()-400*864e5)>=OLD0,push,log:slog,flush:push.flush,need,loading:0,delSale:id=>deleteDoc(doc(db,'shops',SH,'sales',String(id))).catch(fail)};
 function activate(){const sid=Math.random().toString(36).slice(2);try{localStorage.setItem('hg_sid',sid)}catch(x){}if(U.role!='owner')return;const f=S.b.act?{sess:sid}:{'b.act':Date.now(),sess:sid};if(!S.b.act)S.b.act=f['b.act'];updateDoc(doc(db,'shops',SH),f).catch(fail)}
 function fixProducts(){if(!SH||!U||U.role!='owner'||!STRAY.length)return;const w=writeBatch(db),moved=new Set();STRAY.forEach(z=>{const nid_=z.x.id==null?'':String(z.x.id);if(nid_&&!HAVE.has(nid_)&&!moved.has(nid_)){w.set(doc(db,'shops',SH,'products',nid_),z.x);moved.add(nid_)}w.delete(doc(db,'shops',SH,'products',z.doc))});STRAY=[];w.commit().catch(()=>{})}
 async function boot(u){TB=Date.now();stop();let mp=null;try{mp=JSON.parse(localStorage.getItem('hg_map_'+u.uid))}catch(x){}
